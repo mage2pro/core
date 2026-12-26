@@ -17,7 +17,8 @@ final class Formatter {
 			,df_ccc(':', $f->file(), $f->line())
 		]);}));}
 		# 2023-08-03 "Treat `\Throwable` similar to `\Exception`": https://github.com/mage2pro/core/issues/311
-		,function(\Throwable $th) {
+		# 2026-12-26 "Fix PHP 8.3 return type in Formatter and release 11.6.2": https://github.com/mage2pro/core/issues/485
+		,function(\Throwable $th):string {
 			$r = df_xts($th);
 			/**
 			 * 2020-02-20
@@ -34,6 +35,8 @@ final class Formatter {
 				df_log($th, __CLASS__);
 				$loop = false;
 			}
+			# 2026-12-26 "Fix PHP 8.3 return type in Formatter and release 11.6.2": https://github.com/mage2pro/core/issues/485
+			return $r;
 		}
 	);}, [$t]);}
 }
