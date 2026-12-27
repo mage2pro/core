@@ -1,6 +1,6 @@
 {
 	"name": "mage2pro/core"
-	,"version": "11.6.2"
+	,"version": "11.6.3"
 	,"description": "Mage2.PRO core package."
 	,"type": "magento2-module"
 	,"homepage": "https://mage2.pro"
@@ -18,6 +18,7 @@
 		,"magento/framework": ">=100.0.0"
 		,"magento/module-sample-data": ">=100.0.0"
 		,"magento/zendframework1": "*"
+		,"php": ">=7.1.0"
 		,"phpunit/phpunit": "*"
 	}
 	,"autoload": {"files": ["registration.php"], "psr-4": {"Df\\": ""}}

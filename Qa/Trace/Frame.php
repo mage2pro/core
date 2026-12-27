@@ -122,18 +122,19 @@ final class Frame extends \Df\Core\O {
 			# 2) @TODO "Add GitHub links to backtrace frames related to the `mage2pro/core` repository":
 			# https://github.com/mage2pro/core/issues/287
 			elseif ('magento' === $vendor) {
-				/** @var string $prefix */
+				$prefix = ''; /** @var string $prefix */
 				if ('framework' === $m) {
 					$prefix = 'lib/internal/Magento/Framework';
 				}
-				else {
+				# 2026-12-27 "Fix Frame::url non-module handling and harden Trace Formatter test for 11.6.3": https://github.com/mage2pro/core/issues/486
+				elseif (df_starts_with($m, 'module-')) {
 					$ma = explode('-', $m); /** @var string[] $ma */
-					df_assert(df_starts_with($m, 'module-'));
-					df_assert_eq('module', array_shift($ma));
-					$m = implode(df_ucfirst($ma));
-					$prefix = "app/code/Magento/$m";
+					array_shift($ma);
+					$prefix = 'app/code/Magento/' . implode(df_ucfirst($ma));
 				}
-				$r = $url('magento/magento2', df_magento_version(), $prefix);
+				if ($prefix) {
+					$r = $url('magento/magento2', df_magento_version(), $prefix);
+				}
 			}
 		}
 		return $r;
