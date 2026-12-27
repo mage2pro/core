@@ -33,8 +33,25 @@ class ConfigProvider implements IConfigProvider, \Df\Config\ISettings {
 	 * 2017-03-03
 	 * 2017-08-09 We can safely mark this method as «final» because the implemented interface does not have it.
 	 * https://github.com/mage2pro/core/issues/20
-	 * 2026-12-27 "Df\Payment\ConfigProvider::__construct() renames $module to $m and breaks virtualType DI on checkout":
+	 * 2026-12-27
+	 * "Df\Payment\ConfigProvider::__construct() renames $module to $m and breaks virtualType DI on checkout":
 	 * https://github.com/mage2pro/core/issues/487
+	 * 2026-12-28
+	 * "Document Df\Payment\ConfigProvider::__construct() DI contract":
+	 * https://github.com/mage2pro/core/issues/495
+	 * «Unable to find a proper «Settings» class
+	 * for the «Df_Payment» payment module.» (Magento 2.4-develop, PHP 8.4):
+	 * 1) Commit 3c2703888 (2017-03-03) created this constructor with `$module = null`; commit 9cb9a4277 (2022-11-25)
+	 *    renamed it to `$m`, and commit 875441064 (#487) restored `$module`.
+	 * 2) Multiple payment modules declare `<virtualType>` with `<argument name='module' xsi:type='string'>...</argument>`
+	 *    (e.g. mage2pro/dragonpay etc/frontend/di.xml#L13-L15 and mage2pro/checkout.com etc/frontend/di.xml#L20-L22),
+	 *    which @see \Magento\Framework\ObjectManager\Factory\AbstractFactory::getResolvedArgument()
+	 *    (lib/internal/Magento/Framework/ObjectManager/Factory/AbstractFactory.php#L259-L283) matches strictly by the
+	 *    literal PHP constructor parameter name `$module`.
+	 * 3) Because a Magento `<virtualType>` does not generate a distinct PHP subclass (`get_class($this)` stays
+	 *    `Df\Payment\ConfigProvider` or `Df\StripeClone\ConfigProvider`), dropping `$module` causes `$module ?: $this`
+	 *    to resolve `Df_Payment` / `Df_StripeClone` instead of the concrete payment module; never rename `$module`.
+	 * @used-by \Magento\Framework\ObjectManager\Factory\AbstractFactory::createObject()
 	 * @param string|null $module [optional]
 	 */
 	final function __construct($module = null) {$this->_mc = df_module_name_c($module ?: $this);}
