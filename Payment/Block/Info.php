@@ -75,8 +75,22 @@ abstract class Info extends _P {
 	 *		$paymentBlock->getMethod()->setStore($storeId);
 	 *		$paymentBlockHtml = $paymentBlock->toHtml();
 	 * https://github.com/magento/magento2/blob/2.2.0-RC1.6/app/code/Magento/Payment/Helper/Data.php#L198-L226
-	 * 2026-12-27 "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
+	 * 2026-12-27
+	 * "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
 	 * https://github.com/mage2pro/core/issues/489
+	 * 2026-12-28
+	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
+	 * https://github.com/mage2pro/core/issues/496
+	 * «Df\Payment\Block\Info::getMethod(): Return value must be of type Df\Payment\Method,
+	 * Magento\OfflinePayments\Model\Checkmo returned» (Magento 2.4-develop, PHP 8.4):
+	 * 1) Commit b8101ea36 (2022-11-07, issue #168) narrowed the return type from `:IM` to `:M`;
+	 *    commit eafb32e03 (#489) widened it back to `:IM`.
+	 * 2) Modules subscribe `Df\Payment\Block\Info` descendants into `checkout_onepage_success`
+	 *    (e.g. mage2pro/ginger-payments-base view/frontend/layout/checkout_onepage_success.xml#L8-L10
+	 *    and mage2pro/moip view/frontend/layout/checkout_onepage_success.xml#L9-L11), so Magento renders
+	 *    them even when an order was paid via a non-Df method such as `checkmo`.
+	 * 3) Because @see self::m() returns any `\Magento\Payment\Model\MethodInterface` so @see self::_toHtml()
+	 *    can short-circuit via `!($m = $this->m()) instanceof M`, never narrow `:IM` back to `:M`.
 	 * @return M|IM
 	 */
 	final function getMethod():IM {return $this->m();}
@@ -352,8 +366,11 @@ abstract class Info extends _P {
 	/**
 	 * 2017-02-18
 	 * @final I do not use the PHP «final» keyword here to allow refine the return type using PHPDoc.
-	 * @used-by self::rCheckoutSuccess()
+	 * @used-by self::_toHtml()
 	 * @used-by self::ci()
+	 * @used-by self::getCacheKeyInfo()
+	 * @used-by self::getMethod()
+	 * @used-by self::rCheckoutSuccess()
 	 * @used-by self::s()
 	 * @used-by self::siID()
 	 * @used-by self::titleB()
@@ -362,8 +379,22 @@ abstract class Info extends _P {
 	 * @used-by \Df\StripeClone\Block\Info::cardDataFromChargeResponse()
 	 * @used-by \Df\StripeClone\Block\Info::cf()
 	 * @used-by \Dfe\Vantiv\Block\Info::card()
-	 * 2026-12-27 "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
+	 * 2026-12-27
+	 * "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
 	 * https://github.com/mage2pro/core/issues/489
+	 * 2026-12-28
+	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
+	 * https://github.com/mage2pro/core/issues/496
+	 * «Df\Payment\Block\Info::m(): Return value must be of type Df\Payment\Method,
+	 * Magento\OfflinePayments\Model\Checkmo returned» (Magento 2.4-develop, PHP 8.4):
+	 * 1) Commit b8101ea36 (2022-11-07, issue #168) narrowed the return type to `:M`;
+	 *    commit eafb32e03 (#489) widened it back to `:IM`.
+	 * 2) On `checkout/onepage/success`, layout-subscribed `Dfe_*` payment blocks
+	 *    (mage2pro/ginger-payments-base and mage2pro/moip `checkout_onepage_success.xml`) execute
+	 *    @see self::getCacheKeyInfo() and @see self::_toHtml() for orders paid with non-Df methods (`checkmo`),
+	 *    where @see dfpm() returns `\Magento\OfflinePayments\Model\Checkmo`.
+	 * 3) @see self::_toHtml() already guards `!($m = $this->m()) instanceof M` to return `''`;
+	 *    narrowing `:IM` to `:M` throws `TypeError` before that guard runs, so `:IM` must stay preserved.
 	 * @return M|IM
 	 */
 	protected function m():IM {return dfpm($this->ii());}
