@@ -3,6 +3,10 @@ namespace Df\Framework\Log;
 use Df\Cron\Model\LoggerHandler as CronH;
 use Df\Framework\Log\Handler\BrokenReference as BrokenReferenceH;
 use Df\Framework\Log\Handler\Cookie as CookieH;
+# 2026-12-27
+# "Handle client-safe GraphQL 4xx errors without production log storms":
+# https://github.com/mage2pro/core/issues/492
+use Df\Framework\Log\Handler\GraphQl as GraphQlH;
 use Df\Framework\Log\Handler\Info as InfoH;
 use Df\Framework\Log\Handler\JsMap as JsMapH;
 use Df\Framework\Log\Handler\Maintenance as MaintenanceH;
@@ -54,6 +58,7 @@ class Dispatcher extends _P {
 	 * in Magento 2.4.8-p3": https://github.com/mage2pro/core/issues/463
 	 * @override
 	 * @see \Monolog\Handler\AbstractProcessingHandler::handle()
+	 * @used-by \Monolog\Logger::addRecord()
 	 * @param MR|array(string => mixed) $d
 	 */
 	function handle($d):bool {/** @var bool $r */
@@ -68,6 +73,10 @@ class Dispatcher extends _P {
 			|| BrokenReferenceH::p($rc)
 			|| CronH::p($d)
 			|| CookieH::p($rc)
+			# 2026-12-27
+			# "Handle client-safe GraphQL 4xx errors without production log storms":
+			# https://github.com/mage2pro/core/issues/492
+			|| GraphQlH::p($rc)
 			|| JsMapH::p($rc)
 			|| NoSuchEntityH::p($rc)
 			|| MaintenanceH::p($rc)

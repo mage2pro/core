@@ -9,10 +9,18 @@ final class Record {
 	 * 2021-09-08
 	 * @used-by \Df\Cron\Model\LoggerHandler::p()
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t01()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t02()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t03()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t04()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t05()
 	 * @param MR|array(string => mixed) $d
 	 */
 	function __construct($d) {
-		if (df_class_exists(MR::class) && $d instanceof MR) {
+		# 2026-12-27
+		# "Handle client-safe GraphQL 4xx errors without production log storms":
+		# https://github.com/mage2pro/core/issues/492
+		if (!is_array($d) && df_class_exists(MR::class) && $d instanceof MR) {
 			$this->_source = $d;
 			$d = $d->toArray();
 		}
@@ -31,6 +39,7 @@ final class Record {
 	 * @used-by self::ef()
 	 * @used-by self::emsg()
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
+	 * @used-by \Df\Framework\Log\Handler\GraphQl::shouldSuppress()
 	 * @used-by \Df\Framework\Log\Handler\NoSuchEntity::_p()
 	 * @param string|null $e [optional]
 	 * @return E|null|bool
@@ -95,6 +104,8 @@ final class Record {
 	 * @used-by \Df\Cron\Model\LoggerHandler::p()
 	 * @used-by \Df\Framework\Log\Handler\BrokenReference::_p()
 	 * @used-by \Df\Framework\Log\Handler\Cookie::_p()
+	 * @used-by \Df\Framework\Log\Handler\GraphQl::isStringClientError()
+	 * @used-by \Df\Framework\Log\Handler\GraphQl::shouldSuppress()
 	 * @used-by \Df\Framework\Log\Handler\JsMap::_p()
 	 * @used-by \Df\Framework\Log\Handler\Maintenance::_p()
 	 * @used-by \Df\Framework\Log\Handler\PayPal::_p()
