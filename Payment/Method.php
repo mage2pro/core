@@ -1556,6 +1556,7 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	/**
 	 * 2016-02-12
 	 * @override
+	 * @see \Magento\Payment\Model\MethodInterface::setInfoInstance()
 	 * How is a payment method's setInfoInstance() used? https://mage2.pro/t/697
 	 * 2017-03-30
 	 * Каждый потомок Method является объектом-одиночкой: @see _s(),
@@ -1566,6 +1567,7 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	 * Поэтому будьте осторожны с кэшированием внутри Method!
 	 * @used-by self::getInfoInstance()
 	 * @used-by self::isAvailable()
+	 * @used-by \Magento\Payment\Model\Info::getMethodInstance()
 	 * @param II|I|OP|QP $i
 	 */
 	final function setInfoInstance(II $i):void {
@@ -1582,16 +1584,45 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 		 * 2026-12-27
 		 * "Guard null quote and order in Df\Payment\Method::setInfoInstance()":
 		 * https://github.com/mage2pro/core/issues/490
+		 * 2026-12-28
+		 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
+		 * https://github.com/mage2pro/core/issues/494
+		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.4):
+		 * 1) @see \Magento\Payment\Model\Info::getMethodInstance() calls `$instance->setInfoInstance($this)`
+		 *    (app/code/Magento/Payment/Model/Info.php#L98-L118) on every payment info object.
+		 * 2) @see \Magento\Sales\Model\Order\Payment::getOrder() (app/code/Magento/Sales/Model/Order/Payment.php#L220-L227)
+		 *    returns `null` whenever `$this->_order` is unset and `parent_id` is empty (pre-save or detached payments).
+		 * 3) Because every @see \Df\Payment\Method subclass is a singleton (@see self::sg()),
+		 *    skipping store assignment leaves a stale `$_storeId` from a previous order, while casting a `null`
+		 *    `$o->getStoreId()` via `setStore()` would coerce it to admin store `0`
+		 *    (breaking @see \Magento\Framework\App\Config\ScopeCodeResolver::resolve(), issue #227);
+		 *    therefore assign only non-null store IDs and reset `$_storeId` to `null` otherwise.
 		 */
-		if ($i instanceof OP && ($o = $i->getOrder())) {
-			$this->setStore($o->getStoreId());
+		if ($i instanceof OP && ($o = $i->getOrder()) && null !== ($sid = $o->getStoreId())) {
+			$this->setStore($sid);
 		}
 		/**
 		 * 2019-01-17
 		 * Fron now on, we can get here from @see isAvailable(), and in this case we need to set the store manually too.
+		 * 2026-12-27
+		 * "Guard null quote and order in Df\Payment\Method::setInfoInstance()":
+		 * https://github.com/mage2pro/core/issues/490
+		 * 2026-12-28
+		 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
+		 * https://github.com/mage2pro/core/issues/494
+		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.4):
+		 * 1) @see \Magento\Quote\Model\Quote\Payment::getQuote() (app/code/Magento/Quote/Model/Quote/Payment.php#L153-L156)
+		 *    returns `$_quote` without lazy DB loading, so it is `null` before `setQuote()` is called
+		 *    outside @see self::isAvailable() (issues #84 and #85).
+		 * 2) @see \Magento\Payment\Model\Info::getMethodInstance() still passes that `QP` into `setInfoInstance()`.
+		 * 3) Checking `($q = $i->getQuote()) && null !== ($sid = $q->getStoreId())` avoids both null dereference
+		 *    and `(int)null === 0` coercion (issue #227), falling through to the `null` reset below.
 		 */
-		elseif ($i instanceof QP && ($q = $i->getQuote())) {
-			$this->setStore($q->getStoreId());
+		elseif ($i instanceof QP && ($q = $i->getQuote()) && null !== ($sid = $q->getStoreId())) {
+			$this->setStore($sid);
+		}
+		else {
+			$this->_storeId = null;
 		}
 	}
 
@@ -1974,8 +2005,9 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	/**
 	 * 2016-02-09
 	 * @used-by self::getStore()
+	 * @used-by self::setInfoInstance()
 	 * @used-by self::setStore()
-	 * @var int
+	 * @var int|null
 	 */
 	private $_storeId;
 
