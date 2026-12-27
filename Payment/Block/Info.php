@@ -75,8 +75,11 @@ abstract class Info extends _P {
 	 *		$paymentBlock->getMethod()->setStore($storeId);
 	 *		$paymentBlockHtml = $paymentBlock->toHtml();
 	 * https://github.com/magento/magento2/blob/2.2.0-RC1.6/app/code/Magento/Payment/Helper/Data.php#L198-L226
+	 * 2026-12-27 "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
+	 * https://github.com/mage2pro/core/issues/489
+	 * @return M|IM
 	 */
-	final function getMethod():M {return $this->m();}
+	final function getMethod():IM {return $this->m();}
 
 	/**
 	 * 2017-08-03
@@ -359,8 +362,11 @@ abstract class Info extends _P {
 	 * @used-by \Df\StripeClone\Block\Info::cardDataFromChargeResponse()
 	 * @used-by \Df\StripeClone\Block\Info::cf()
 	 * @used-by \Dfe\Vantiv\Block\Info::card()
+	 * 2026-12-27 "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
+	 * https://github.com/mage2pro/core/issues/489
+	 * @return M|IM
 	 */
-	protected function m():M {return dfpm($this->ii());}
+	protected function m():IM {return dfpm($this->ii());}
 
 	/**
 	 * 2017-03-29
