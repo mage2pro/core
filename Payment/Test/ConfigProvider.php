@@ -123,10 +123,7 @@ final class ConfigProvider extends _P {
 			'Dfe\\CheckoutCom\\ConfigProvider' => ['arguments' => ['module' => 'Dfe_CheckoutCom'], 'type' => SCP::class]
 			,'Dfe\\Dragonpay\\ConfigProvider' => ['arguments' => ['module' => 'Dfe_Dragonpay'], 'type' => CP::class]
 		]);
-		$f = new Dev($cfg);
-		$r = new OM($f, $cfg);
-		$f->setObjectManager($r);
-		return $r;
+		return new OM(new Dev($cfg), $cfg);
 	}
 
 	/**
