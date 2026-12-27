@@ -33,9 +33,11 @@ class ConfigProvider implements IConfigProvider, \Df\Config\ISettings {
 	 * 2017-03-03
 	 * 2017-08-09 We can safely mark this method as «final» because the implemented interface does not have it.
 	 * https://github.com/mage2pro/core/issues/20
-	 * @param string|null $m [optional]
+	 * 2026-12-27 "Df\Payment\ConfigProvider::__construct() renames $module to $m and breaks virtualType DI on checkout":
+	 * https://github.com/mage2pro/core/issues/487
+	 * @param string|null $module [optional]
 	 */
-	final function __construct($m = null) {$this->_mc = df_module_name_c($m ?: $this);}
+	final function __construct($module = null) {$this->_mc = df_module_name_c($module ?: $this);}
 
 	/**
 	 * 2016-02-27
