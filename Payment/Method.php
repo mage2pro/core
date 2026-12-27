@@ -1580,15 +1580,16 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 		 * По этой причине, если $info имеет класс @see \Magento\Sales\Model\Order\Payment,
 		 * то устанавливаем магазин платёжному методу вручную.
 		 */
-		if ($i instanceof OP) {
-			$this->setStore($i->getOrder()->getStoreId());
+		# 2026-12-27 "Guard null quote and order in Df\Payment\Method::setInfoInstance()": https://github.com/mage2pro/core/issues/490
+		if ($i instanceof OP && ($o = $i->getOrder())) {
+			$this->setStore($o->getStoreId());
 		}
 		/**
 		 * 2019-01-17
 		 * Fron now on, we can get here from @see isAvailable(), and in this case we need to set the store manually too.
 		 */
-		elseif ($i instanceof QP) {
-			$this->setStore($i->getQuote()->getStoreId());
+		elseif ($i instanceof QP && ($q = $i->getQuote())) {
+			$this->setStore($q->getStoreId());
 		}
 	}
 
