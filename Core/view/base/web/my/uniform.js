@@ -9,6 +9,7 @@ define(['jquery', 'df-lodash'], function($, _) {return (
 		 * @param {*|[]} s
 		 * @returns {*|[]}
 		 */
-		function(s) {return $.isArray(s) ? $.map(s, func) : func(s);}
+		// 2026-12-27 "Replace removed jQuery 4 $.isArray() in Df_Core/my/uniform.js": https://github.com/mage2pro/core/issues/488
+		function(s) {return Array.isArray(s) ? $.map(s, func) : func(s);}
 	);}
 );});
