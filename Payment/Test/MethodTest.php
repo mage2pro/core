@@ -31,7 +31,11 @@ final class MethodTest extends TC {
 		$this->assertSame($qp, $m->getInfoInstance());
 		$this->assertSame(3, $m->getStore());
 	}
-	/** 2026-12-27 "Guard null quote and order in Df\Payment\Method::setInfoInstance()": https://github.com/mage2pro/core/issues/490 */
+	/**
+	 * 2026-12-27
+	 * "Guard null quote and order in Df\Payment\Method::setInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/490
+	 */
 	function testSetInfoInstanceSkipsStoreWhenOrderPaymentHasNoOrder():void {
 		$m = $this->newMethod(); /** @var M $m */
 		$op = $this->createStub(OP::class); /** @var OP $op */
