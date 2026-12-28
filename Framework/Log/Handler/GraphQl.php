@@ -1,5 +1,5 @@
 <?php
-# 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+# 2026-12-27
 namespace Df\Framework\Log\Handler;
 use Df\Framework\Log\Handler as _P;
 use Df\Framework\Log\Record;
