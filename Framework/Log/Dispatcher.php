@@ -6,7 +6,7 @@ use Df\Framework\Log\Handler\Cookie as CookieH;
 # 2026-12-27
 # "Handle client-safe GraphQL 4xx errors without production log storms":
 # https://github.com/mage2pro/core/issues/492
-use Df\Framework\Log\Handler\GraphQl as GraphQlH;
+use Df\Framework\Log\Handler\GraphQl as GraphQL_H;
 use Df\Framework\Log\Handler\Info as InfoH;
 use Df\Framework\Log\Handler\JsMap as JsMapH;
 use Df\Framework\Log\Handler\Maintenance as MaintenanceH;
@@ -76,7 +76,7 @@ class Dispatcher extends _P {
 			# 2026-12-27
 			# "Handle client-safe GraphQL 4xx errors without production log storms":
 			# https://github.com/mage2pro/core/issues/492
-			|| GraphQlH::p($rc)
+			|| GraphQL_H::p($rc)
 			|| JsMapH::p($rc)
 			|| NoSuchEntityH::p($rc)
 			|| MaintenanceH::p($rc)
