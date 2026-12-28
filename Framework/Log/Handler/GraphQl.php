@@ -17,8 +17,6 @@ use Throwable as Th;
 final class GraphQL extends _P {
 	/**
 	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
 	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::inputs()
 	 * @param array(string => mixed)|null $server [optional]
@@ -38,8 +36,6 @@ final class GraphQL extends _P {
 
 	/**
 	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
 	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
