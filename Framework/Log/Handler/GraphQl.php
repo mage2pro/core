@@ -14,7 +14,7 @@ use Throwable as Th;
  * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
  * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::inputs()
  */
-final class GraphQl extends _P {
+final class GraphQL extends _P {
 	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
@@ -43,8 +43,8 @@ final class GraphQl extends _P {
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
 	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t05()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t06()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
 	 * @param string[] $inputs
 	 */
 	static function hasExploitPayload(array $inputs):bool {
@@ -70,7 +70,7 @@ final class GraphQl extends _P {
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t06()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
 	 * @param array(array(string => mixed))|null $bt [optional]
 	 */
 	static function isClientRecord(Record $r, ?array $bt = null):bool {
@@ -84,7 +84,7 @@ final class GraphQl extends _P {
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
 	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t03()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 * @param array(string => mixed)|null $server [optional]
 	 */
 	static function isForceLog(?array $server = null):bool {
@@ -103,7 +103,7 @@ final class GraphQl extends _P {
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
 	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t03()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 */
 	static function isProduction(?string $mode = null):bool {
 		if (null !== $mode) {
@@ -120,12 +120,12 @@ final class GraphQl extends _P {
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t01()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t02()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t03()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t04()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t05()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQl::t06()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t01()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t02()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t04()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
 	 * @param string[] $inputs
 	 * @param array(array(string => mixed))|null $bt [optional]
 	 */
@@ -298,12 +298,12 @@ final class GraphQl extends _P {
 	 */
 	private const STRING_RULES = [
 		[
-			'Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor'
+			'Magento\DirectoryGraphQL\Controller\HttpHeaderProcessor\CurrencyProcessor'
 			,'processHeaderValue'
 			,['Currency not allowed for store ', "The store that was requested wasn't found."]
 		]
 		,[
-			'Magento\GraphQlCache\Controller\Plugin\GraphQl'
+			'Magento\GraphQLCache\Controller\Plugin\GraphQL'
 			,'beforeDispatch'
 			,[
 				'Mutation requests allowed only for POST requests'
@@ -314,7 +314,7 @@ final class GraphQl extends _P {
 			]
 		]
 		,[
-			'Magento\StoreGraphQl\Controller\HttpHeaderProcessor\StoreProcessor'
+			'Magento\StoreGraphQL\Controller\HttpHeaderProcessor\StoreProcessor'
 			,'processHeaderValue'
 			,["The store that was requested wasn't found."]
 		]

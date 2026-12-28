@@ -4,7 +4,7 @@ namespace Df\Framework\Log;
  * 2021-09-08
  * @see \Df\Framework\Log\Handler\BrokenReference
  * @see \Df\Framework\Log\Handler\Cookie
- * @see \Df\Framework\Log\Handler\GraphQl
+ * @see \Df\Framework\Log\Handler\GraphQL
  * @see \Df\Framework\Log\Handler\Info
  * @see \Df\Framework\Log\Handler\JsMap
  * @see \Df\Framework\Log\Handler\Maintenance
@@ -18,7 +18,7 @@ abstract class Handler {
 	 * @used-by self::p()
 	 * @see \Df\Framework\Log\Handler\BrokenReference::_p()
 	 * @see \Df\Framework\Log\Handler\Cookie::_p()
-	 * @see \Df\Framework\Log\Handler\GraphQl::_p()
+	 * @see \Df\Framework\Log\Handler\GraphQL::_p()
 	 * @see \Df\Framework\Log\Handler\Info::_p()
 	 * @see \Df\Framework\Log\Handler\JsMap::_p()
 	 * @see \Df\Framework\Log\Handler\NoSuchEntity::_p()
@@ -31,7 +31,7 @@ abstract class Handler {
 	 * 2021-08-09
 	 * @used-by \Df\Framework\Log\Handler\BrokenReference::_p()
 	 * @used-by \Df\Framework\Log\Handler\Cookie::_p()
-	 * @used-by \Df\Framework\Log\Handler\GraphQl::_p()
+	 * @used-by \Df\Framework\Log\Handler\GraphQL::_p()
 	 * @used-by \Df\Framework\Log\Handler\Info::_p()
 	 * @used-by \Df\Framework\Log\Handler\JsMap::_p()
 	 * @used-by \Df\Framework\Log\Handler\Maintenance::_p()

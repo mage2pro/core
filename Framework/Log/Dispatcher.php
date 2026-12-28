@@ -6,7 +6,7 @@ use Df\Framework\Log\Handler\Cookie as CookieH;
 # 2026-12-27
 # "Handle client-safe GraphQL 4xx errors without production log storms":
 # https://github.com/mage2pro/core/issues/492
-use Df\Framework\Log\Handler\GraphQl as GraphQL_H;
+use Df\Framework\Log\Handler\GraphQL as GraphQL_H;
 use Df\Framework\Log\Handler\Info as InfoH;
 use Df\Framework\Log\Handler\JsMap as JsMapH;
 use Df\Framework\Log\Handler\Maintenance as MaintenanceH;

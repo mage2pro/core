@@ -1,7 +1,7 @@
 <?php
 # 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\Framework\Plugin\App;
-use Df\Framework\Log\Handler\GraphQl as GraphQlH;
+use Df\Framework\Log\Handler\GraphQL as GraphQLH;
 use InvalidArgumentException as IAE;
 use Magento\Framework\App\FrontControllerInterface as Sb;
 use Magento\Framework\App\Request\Http as HttpReq;
@@ -96,9 +96,9 @@ final class FrontControllerInterface {
 			throw $e;
 		}
 		if (
-			!GraphQlH::isProduction($this->_state->getMode())
-			|| GraphQlH::isForceLog()
-			|| GraphQlH::hasExploitPayload($this->inputs($e, $req))
+			!GraphQLH::isProduction($this->_state->getMode())
+			|| GraphQLH::isForceLog()
+			|| GraphQLH::hasExploitPayload($this->inputs($e, $req))
 		) {
 			$this->_logger->error($e);
 		}
@@ -119,7 +119,7 @@ final class FrontControllerInterface {
 	private function inputs(Th $e, IReq $req):array {
 		$body = $req instanceof HttpReq ? (string)$req->getContent() : ''; /** @var string $body */
 		$params = $req instanceof HttpReq ? $this->collectParamStrings($req->getParams()) : []; /** @var string[] $params */
-		return array_merge([$e->getMessage(), $body], $params, GraphQlH::collectServerInputs());
+		return array_merge([$e->getMessage(), $body], $params, GraphQLH::collectServerInputs());
 	}
 
 	/**
@@ -169,7 +169,7 @@ final class FrontControllerInterface {
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::isGetDataError()
 	 */
-	private const CTRL = 'Magento\GraphQl\Controller\GraphQl';
+	private const CTRL = 'Magento\GraphQL\Controller\GraphQL';
 
 	/**
 	 * 2026-12-27

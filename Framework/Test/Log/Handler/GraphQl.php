@@ -2,14 +2,14 @@
 # 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\Framework\Test\Log\Handler;
 use Df\Core\TestCase as _P;
-use Df\Framework\Log\Handler\GraphQl as S;
+use Df\Framework\Log\Handler\GraphQL as S;
 use Df\Framework\Log\Record;
 use Exception as E;
 use GraphQL\Error\Error as GqlError;
 use Magento\Framework\App\State;
 use Magento\Framework\Exception\LocalizedException as LE;
 use Magento\Framework\Exception\NoSuchEntityException as NSE;
-use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException as GqlNSE;
+use Magento\Framework\GraphQL\Exception\GraphQLNoSuchEntityException as GqlNSE;
 use Magento\Framework\Phrase;
 use RuntimeException as RE;
 /**
@@ -17,7 +17,7 @@ use RuntimeException as RE;
  * "Handle client-safe GraphQL 4xx errors without production log storms":
  * https://github.com/mage2pro/core/issues/492
  */
-final class GraphQl extends _P {
+final class GraphQL extends _P {
 	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
@@ -97,13 +97,13 @@ final class GraphQl extends _P {
 	 */
 	function t04():void {
 		$rStore = new Record(['context' => [], 'level' => 400, 'message' => "The store that was requested wasn't found. Verify the store and try again."]); /** @var Record $rStore */
-		$btStore = [['class' => 'Magento\\StoreGraphQl\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
+		$btStore = [['class' => 'Magento\\StoreGraphQL\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
 		self::assertTrue(S::shouldSuppress($rStore, State::MODE_PRODUCTION, ['default_bad'], $btStore));
 		$rCur = new Record(['context' => [], 'level' => 300, 'message' => 'Currency not allowed for store default']); /** @var Record $rCur */
-		$btCur = [['class' => 'Magento\\DirectoryGraphQl\\Controller\\HttpHeaderProcessor\\CurrencyProcessor', 'function' => 'processHeaderValue']]; /** @var array $btCur */
+		$btCur = [['class' => 'Magento\\DirectoryGraphQL\\Controller\\HttpHeaderProcessor\\CurrencyProcessor', 'function' => 'processHeaderValue']]; /** @var array $btCur */
 		self::assertTrue(S::shouldSuppress($rCur, State::MODE_PRODUCTION, ['ZZZ'], $btCur));
 		$rCache = new Record(['context' => [], 'level' => 500, 'message' => 'Request content type must be application/json']); /** @var Record $rCache */
-		$btCache = [['class' => 'Magento\\GraphQlCache\\Controller\\Plugin\\GraphQl', 'function' => 'beforeDispatch']]; /** @var array $btCache */
+		$btCache = [['class' => 'Magento\\GraphQLCache\\Controller\\Plugin\\GraphQL', 'function' => 'beforeDispatch']]; /** @var array $btCache */
 		self::assertTrue(S::shouldSuppress($rCache, State::MODE_PRODUCTION, [''], $btCache));
 		$rDb = new Record(['context' => [], 'level' => 400, 'message' => 'SQLSTATE[HY000]: General error']); /** @var Record $rDb */
 		self::assertFalse(S::shouldSuppress($rDb, State::MODE_PRODUCTION, [''], $btStore));
@@ -129,7 +129,7 @@ final class GraphQl extends _P {
 		$r = new Record(['context' => ['exception' => new GqlError('Syntax Error')], 'level' => 400, 'message' => 'Syntax Error']); /** @var Record $r */
 		self::assertFalse(S::shouldSuppress($r, State::MODE_PRODUCTION, [$ssti], []));
 		$rStore = new Record(['context' => [], 'level' => 400, 'message' => "The store that was requested wasn't found."]); /** @var Record $rStore */
-		$btStore = [['class' => 'Magento\\StoreGraphQl\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
+		$btStore = [['class' => 'Magento\\StoreGraphQL\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
 		self::assertFalse(S::shouldSuppress($rStore, State::MODE_PRODUCTION, ['<?php system("id"); ?>'], $btStore));
 	}
 

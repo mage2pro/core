@@ -12,19 +12,19 @@ use Magento\Framework\App\RequestInterface as IReq;
 use Magento\Framework\App\Response\Http as HttpRes;
 use Magento\Framework\App\State;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\GraphQl\Exception\ExceptionFormatter;
-use Magento\Framework\GraphQl\Query\Fields as QueryFields;
-use Magento\Framework\GraphQl\Query\QueryParser;
-use Magento\Framework\GraphQl\Query\QueryProcessor;
-use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
-use Magento\Framework\GraphQl\Schema\SchemaGeneratorInterface;
+use Magento\Framework\GraphQL\Exception\ExceptionFormatter;
+use Magento\Framework\GraphQL\Query\Fields as QueryFields;
+use Magento\Framework\GraphQL\Query\QueryParser;
+use Magento\Framework\GraphQL\Query\QueryProcessor;
+use Magento\Framework\GraphQL\Query\Resolver\ContextInterface;
+use Magento\Framework\GraphQL\Schema\SchemaGeneratorInterface;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Webapi\Response as WebapiRes;
-use Magento\GraphQl\Controller\GraphQl as GraphQlCtrl;
-use Magento\GraphQl\Controller\HttpRequestProcessor;
-use Magento\GraphQl\Helper\Query\Logger\LogData;
-use Magento\GraphQl\Model\Query\ContextFactoryInterface;
-use Magento\GraphQl\Model\Query\Logger\LoggerPool;
+use Magento\GraphQL\Controller\GraphQL as GraphQLCtrl;
+use Magento\GraphQL\Controller\HttpRequestProcessor;
+use Magento\GraphQL\Helper\Query\Logger\LogData;
+use Magento\GraphQL\Model\Query\ContextFactoryInterface;
+use Magento\GraphQL\Model\Query\Logger\LoggerPool;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface as IL;
 use TypeError as TE;
@@ -83,7 +83,7 @@ final class FrontControllerInterface extends _P {
 	 * @test
 	 */
 	function t02():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQlCtrl $ctrl */
+		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
 		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects(self::never())->method('error');
@@ -100,7 +100,7 @@ final class FrontControllerInterface extends _P {
 	 * @test
 	 */
 	function t03():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQlCtrl $ctrl */
+		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
 		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects(self::once())->method('error');
@@ -117,7 +117,7 @@ final class FrontControllerInterface extends _P {
 	 * @test
 	 */
 	function t04():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQlCtrl $ctrl */
+		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
 		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects(self::once())->method('error');
@@ -156,7 +156,7 @@ final class FrontControllerInterface extends _P {
 	 * @test
 	 */
 	function t06():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQlCtrl $ctrl */
+		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
 		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects(self::never())->method('error');
@@ -173,7 +173,7 @@ final class FrontControllerInterface extends _P {
 	 * @test
 	 */
 	function t07():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQlCtrl $ctrl */
+		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
 		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects(self::once())->method('error');
@@ -203,11 +203,11 @@ final class FrontControllerInterface extends _P {
 	 * @used-by self::t06()
 	 * @used-by self::t07()
 	 */
-	private function _makeCtrl():GraphQlCtrl {
+	private function _makeCtrl():GraphQLCtrl {
 		$area = $this->createMock(AreaInterface::class); /** @var AreaInterface&MockObject $area */
 		$areaList = $this->createMock(AreaList::class); /** @var AreaList&MockObject $areaList */
 		$areaList->method('getArea')->willReturn($area);
-		return new GraphQlCtrl(
+		return new GraphQLCtrl(
 			$this->createMock(WebapiRes::class)
 			,$this->createMock(SchemaGeneratorInterface::class)
 			,new Json()
