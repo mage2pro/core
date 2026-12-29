@@ -39,7 +39,11 @@ final class FrontControllerInterface extends _P {
 			,'{"0":"a"}'
 			,'{"query":"{__typename}","variables":{},"operationName":null}'
 			,'{"query":"{__typename}","variables":{"0":"a"}}'
-			,'{"query":"{__typename}","variables":null}'
+			# 2026-12-29
+			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+			# https://github.com/mage2pro/core/issues/507
+			,'{"query":"{__typename}","variables":[]}'
+			,'{"query":"{__typename}","variables":null,"extensions":[]}'
 		]; /** @var string[] $bodies */
 		foreach ($bodies as $body) {/** @var string $body */
 			$this->_assertPass($this->_makePostReq($body));
@@ -76,9 +80,12 @@ final class FrontControllerInterface extends _P {
 		$cases = [
 			['{"query":true}', 'GraphQL "query" must be a string.']
 			,['{"query":"{__typename}","variables":"scalar"}', 'GraphQL "variables" must be a JSON object.']
-			,['{"query":"{__typename}","variables":[]}', 'GraphQL "variables" must be a JSON object.']
 			,['{"query":"{__typename}","variables":[1,2]}', 'GraphQL "variables" must be a JSON object.']
 			,['{"query":"{__typename}","operationName":123}', 'GraphQL "operationName" must be a string.']
+			# 2026-12-29
+			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+			# https://github.com/mage2pro/core/issues/507
+			,['{"query":"{__typename}","extensions":[1,2]}', 'GraphQL "extensions" must be a JSON object.']
 		]; /** @var array(array(string)) $cases */
 		foreach ($cases as $c) {/** @var string[] $c */
 			$this->_assertReject($this->_makePostReq($c[0]), $c[1]);
@@ -93,11 +100,14 @@ final class FrontControllerInterface extends _P {
 	 */
 	#[Test]
 	function t04():void {
-		$this->_assertPass($this->_makePostReq('{"query":"{__typename}"}', 'text/plain'));
+		# 2026-12-29
+		# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+		# https://github.com/mage2pro/core/issues/507
 		$this->_assertPass($this->_makePostReq('{broken', 'multipart/form-data; boundary=abc'));
-		$this->_assertPass($this->_makePostReq(str_repeat('{', 1048577), 'application/json'));
-		$this->_assertReject($this->_makePostReq('{broken', 'text/plain'), 'Invalid JSON in GraphQL request.');
-		$this->_assertReject($this->_makePostReq('"scalar"', ''), 'Invalid JSON in GraphQL request.');
+		$this->_assertPass($this->_makePostReq(str_repeat('x', 1048577), 'multipart/form-data; boundary=abc'));
+		$this->_assertReject($this->_makePostReq('{"query":"{__typename}"}', 'text/plain'), 'Request content type must be application/json', ['code' => 415]);
+		$this->_assertReject($this->_makePostReq('"scalar"', ''), 'Request content type must be application/json', ['code' => 415]);
+		$this->_assertReject($this->_makePostReq(str_repeat('{', 1048577), 'application/json'), 'Request body is too large.', ['code' => 413]);
 	}
 
 	/**
@@ -111,10 +121,16 @@ final class FrontControllerInterface extends _P {
 		$valid = [
 			['query' => '{__typename}']
 			,['query' => '{__typename}', 'variables' => null]
+			# 2026-12-29
+			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+			# https://github.com/mage2pro/core/issues/507
+			,['query' => '{__typename}', 'variables' => '']
 			,['query' => '{__typename}', 'variables' => 'null']
 			,['query' => '{__typename}', 'variables' => '{}']
+			,['query' => '{__typename}', 'variables' => '[]']
 			,['query' => '{__typename}', 'variables' => '{"0":"a"}']
-			,['query' => '{__typename}', 'variables' => '{"id":1}', 'operationName' => 'GetId']
+			,['query' => '{__typename}', 'variables' => '{"id":1}', 'operationName' => 'GetId', 'extensions' => '']
+			,['query' => '{__typename}', 'extensions' => '[]']
 		]; /** @var array(array(string => mixed)) $valid */
 		foreach ($valid as $params) {/** @var array(string => mixed) $params */
 			$this->_assertPass($this->_makeGetReq($params));
@@ -130,14 +146,17 @@ final class FrontControllerInterface extends _P {
 	#[Test]
 	function t06():void {
 		$cases = [
-			[['query' => '{__typename}', 'variables' => ''], 'Invalid JSON in GraphQL request.']
-			,[['query' => '{__typename}', 'variables' => '{broken'], 'Invalid JSON in GraphQL request.']
+			# 2026-12-29
+			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+			# https://github.com/mage2pro/core/issues/507
+			[['query' => '{__typename}', 'variables' => '{broken'], 'Invalid JSON in GraphQL request.']
 			,[['query' => '{__typename}', 'variables' => '"scalar"'], 'GraphQL "variables" must be a JSON object.']
-			,[['query' => '{__typename}', 'variables' => '[]'], 'GraphQL "variables" must be a JSON object.']
 			,[['query' => '{__typename}', 'variables' => '[1,2]'], 'GraphQL "variables" must be a JSON object.']
 			,[['query' => ['x']], 'GraphQL "query" must be a string.']
 			,[['query' => '{__typename}', 'variables' => ['x']], 'GraphQL "variables" must be a JSON object.']
 			,[['query' => '{__typename}', 'operationName' => ['x']], 'GraphQL "operationName" must be a string.']
+			,[['query' => '{__typename}', 'extensions' => '{broken'], 'Invalid JSON in GraphQL request.']
+			,[['query' => '{__typename}', 'extensions' => '[1,2]'], 'GraphQL "extensions" must be a JSON object.']
 		]; /** @var array(array(mixed)) $cases */
 		foreach ($cases as $c) {/** @var array(mixed) $c */
 			$this->_assertReject($this->_makeGetReq($c[0]), $c[1]);
@@ -152,11 +171,14 @@ final class FrontControllerInterface extends _P {
 	 */
 	#[Test]
 	function t07():void {
-		$this->_assertReject($this->_makePostReq('"scalar"'), 'Invalid JSON in GraphQL request.', State::MODE_DEVELOPER, true);
+		# 2026-12-29
+		# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+		# https://github.com/mage2pro/core/issues/507
+		$this->_assertReject($this->_makePostReq('"scalar"'), 'Invalid JSON in GraphQL request.', ['log' => true, 'mode' => State::MODE_DEVELOPER]);
 		$had = array_key_exists('DF_GRAPHQL_LOG_ALL', $_SERVER); /** @var bool $had */
 		$prev = $had ? $_SERVER['DF_GRAPHQL_LOG_ALL'] : null;
 		$_SERVER['DF_GRAPHQL_LOG_ALL'] = '1';
-		try {$this->_assertReject($this->_makePostReq('{broken'), 'Invalid JSON in GraphQL request.', State::MODE_PRODUCTION, true);}
+		try {$this->_assertReject($this->_makePostReq('{broken'), 'Invalid JSON in GraphQL request.', ['log' => true]);}
 		finally {
 			if ($had) {
 				$_SERVER['DF_GRAPHQL_LOG_ALL'] = $prev;
@@ -223,14 +245,22 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-29
+	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+	 * https://github.com/mage2pro/core/issues/507
 	 * @used-by self::t02()
 	 * @used-by self::t03()
+	 * @used-by self::t04()
 	 * @used-by self::t06()
 	 * @used-by self::t07()
+	 * @param array(string => mixed) $opt [optional]
 	 */
-	private function _assertReject(IReq $req, string $msg, string $mode = State::MODE_PRODUCTION, bool $expectLog = false):void {
+	private function _assertReject(IReq $req, string $msg, array $opt = []):void {
+		$code = isset($opt['code']) ? (int)$opt['code'] : 400; /** @var int $code */
+		$mode = isset($opt['mode']) ? (string)$opt['mode'] : State::MODE_PRODUCTION; /** @var string $mode */
+		$expectLog = !empty($opt['log']); /** @var bool $expectLog */
 		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
-		$res = $this->_makeExpect400Res($msg); /** @var HttpRes&MockObject $res */
+		$res = $this->_makeExpectRes($msg, $code); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects($expectLog ? self::once() : self::never())->method('error');
 		$plugin = new Plugin($res, $this->_makeState($mode), $logger); /** @var Plugin $plugin */
@@ -250,12 +280,15 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-29
+	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
+	 * https://github.com/mage2pro/core/issues/507
 	 * @used-by self::_assertReject()
 	 * @return HttpRes&MockObject
 	 */
-	private function _makeExpect400Res(string $msg):HttpRes {
+	private function _makeExpectRes(string $msg, int $code = 400):HttpRes {
 		$res = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $res */
-		$res->expects(self::once())->method('setHttpResponseCode')->with(400);
+		$res->expects(self::once())->method('setHttpResponseCode')->with($code);
 		$res->expects(self::once())->method('setHeader')->with('Content-Type', 'application/json', true);
 		$res->expects(self::once())->method('setNoCacheHeaders');
 		$res->expects(self::once())->method('setBody')->with((string)json_encode(['errors' => [['message' => $msg]]]));
