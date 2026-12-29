@@ -26,29 +26,6 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
@@ -355,6 +332,32 @@ final class FrontControllerInterface extends _P {
 		$st = self::createStub(State::class); /** @var State&Stub $st */
 		$st->method('getMode')->willReturn($mode);
 		return $st;
+	}
+
+	/**
+	 * 2026-12-27
+	 * "Handle client-safe GraphQL 4xx errors without production log storms":
+	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @override
+	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
+	 * @used-by \PHPUnit\Framework\TestSuite::run()
+	 */
+	static function setUpBeforeClass():void {
+		if (!self::$_loaded) {
+			self::$_loaded = true;
+			$base = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR; /** @var string $base */
+			spl_autoload_register(function(string $c) use($base):void {
+				if (0 === strpos($c, 'Df\\')) {
+					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
+					if (is_file($f)) {
+						require_once $f;
+					}
+				}
+			}, true, true);
+		}
 	}
 
 	/**

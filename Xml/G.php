@@ -15,24 +15,6 @@ final class G {
 	 */
 	function __toString():string {return df_xml_s($this->_x);}
 
-	/** @used-by self::importArray() */
-	const ATTR = '_attr';
-
-	/** @used-by self::importArray() */
-	const CONTENT = '_content';
-
-	/**
-	 * @used-by df_xml_go()
-	 * @param array(string => string) $attr [optional]
-	 * @param array(string => mixed) $contents [optional]
-	 */
-	static function i(string $tag, array $attr = [], array $contents = []):self {
-		$r = new self(df_xml_x("<{$tag}/>")); /** @var self $r */
-		$r->addAttributes($attr);
-		$r->importArray($contents);
-		return $r;
-	}
-
 	/**
 	 * 2024-09-22
 	 * @used-by self::i()
@@ -318,6 +300,21 @@ final class G {
 	private function k(string $s):string {return !df_contains($s, ':') ? $s : "xmlns:$s";}
 
 	/**
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by df_xml_go()
+	 * @param array(string => string) $attr [optional]
+	 * @param array(string => mixed) $contents [optional]
+	 */
+	static function i(string $tag, array $attr = [], array $contents = []):self {
+		$r = new self(df_xml_x("<{$tag}/>")); /** @var self $r */
+		$r->addAttributes($attr);
+		$r->importArray($contents);
+		return $r;
+	}
+
+	/**
 	 * 2024-09-22
 	 * @used-by self::__construct()
 	 * @used-by self::__toString()
@@ -328,4 +325,20 @@ final class G {
 	 * @var X
 	 */
 	private $_x;
+
+	/**
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::importArray()
+	 */
+	const ATTR = '_attr';
+
+	/**
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::importArray()
+	 */
+	const CONTENT = '_content';
 }

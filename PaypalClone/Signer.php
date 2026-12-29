@@ -29,6 +29,18 @@ abstract class Signer {
 	abstract protected function sign():string;
 
 	/**
+	 * 2017-04-10
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::_sign()
+	 * @see \Dfe\IPay88\Signer::adjust()
+	 * @param array(string => mixed) $v
+	 * @return array(string => mixed)
+	 */
+	protected function adjust(array $v):array {return $v;}
+
+	/**
 	 * 2017-03-27
 	 * @final I do not use the PHP «final» keyword here to allow refine the return type using PHPDoc.
 	 * @used-by \Dfe\AllPay\Signer::sign()
@@ -62,14 +74,6 @@ abstract class Signer {
 	final protected function v($k = '') {return dfa($this->_v, $k);}
 
 	/**
-	 * 2017-03-13   
-	 * @used-by self::_sign()
-	 * @used-by self::v()
-	 * @var array(string => mixed)
-	 */
-	private $_v;
-
-	/**
 	 * 2016-08-27
 	 * @used-by \Df\PaypalClone\Charge::p()
 	 * @param array(string => mixed) $p
@@ -84,15 +88,6 @@ abstract class Signer {
 	final static function signResponse(IMA $caller, array $p):string {return self::_sign($caller, $p);}
 
 	/**
-	 * 2017-04-10
-	 * @used-by self::_sign()
-	 * @see \Dfe\IPay88\Signer::adjust()
-	 * @param array(string => mixed) $v
-	 * @return array(string => mixed)
-	 */
-	protected function adjust(array $v):array {return $v;}
-
-	/**
 	 * 2016-08-27
 	 * @used-by self::signRequest()
 	 * @used-by self::signResponse()
@@ -103,4 +98,15 @@ abstract class Signer {
 		$i->_v = $i->adjust($v);
 		return $i->sign();
 	}
+
+	/**
+	 * 2017-03-13
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::_sign()
+	 * @used-by self::v()
+	 * @var array(string => mixed)
+	 */
+	private $_v;
 }

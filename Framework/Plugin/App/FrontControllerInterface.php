@@ -54,17 +54,6 @@ final class FrontControllerInterface {
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
-	 * @used-by self::validateGet()
-	 * @param array(string => mixed) $d
-	 */
-	private static function isInvalidStringField(array $d, string $k):bool {return
-		array_key_exists($k, $d) && null !== $d[$k] && !is_string($d[$k])
-	;}
-
-	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::aroundDispatch()
 	 */
 	private function reject(string $err):IRes {
@@ -101,26 +90,6 @@ final class FrontControllerInterface {
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
-	 * @used-by self::validatePost()
-	 */
-	private static function validateFields(SC $d):string {
-		$r = ''; /** @var string $r */
-		if (property_exists($d, 'query') && null !== $d->query && !is_string($d->query)) {
-			$r = self::ERR_QUERY;
-		}
-		elseif (property_exists($d, 'variables') && null !== $d->variables && !$d->variables instanceof SC) {
-			$r = self::ERR_VARS;
-		}
-		elseif (property_exists($d, 'operationName') && null !== $d->operationName && !is_string($d->operationName)) {
-			$r = self::ERR_OP;
-		}
-		return $r;
-	}
-
-	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::validate()
 	 */
 	private function validateGet(HttpReq $req):string {
@@ -134,6 +103,69 @@ final class FrontControllerInterface {
 		}
 		elseif (array_key_exists('variables', $p)) {
 			$r = self::validateGetVariables($p['variables']);
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::validate()
+	 */
+	private function validatePost(HttpReq $req):string {
+		$r = ''; /** @var string $r */
+		$body = (string)$req->getContent(); /** @var string $body */
+		$ct = (string)$req->getHeader('Content-Type'); /** @var string $ct */
+		if (self::MAX_BODY_BYTES >= strlen($body) && false === stripos($ct, 'multipart/form-data')) {
+			$trim = ltrim($body, " \t\r\n"); /** @var string $trim */
+			if ('' === $trim || '{' !== $trim[0]) {
+				$r = self::ERR_JSON;
+			}
+			else {
+				$data = json_decode($trim, false);
+				$r = JSON_ERROR_NONE !== json_last_error() || !$data instanceof SC
+					? self::ERR_JSON
+					: self::validateFields($data)
+				;
+			}
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::validateGet()
+	 * @param array(string => mixed) $d
+	 */
+	private static function isInvalidStringField(array $d, string $k):bool {return
+		array_key_exists($k, $d) && null !== $d[$k] && !is_string($d[$k])
+	;}
+
+	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * @used-by self::validatePost()
+	 */
+	private static function validateFields(SC $d):string {
+		$r = ''; /** @var string $r */
+		if (property_exists($d, 'query') && null !== $d->query && !is_string($d->query)) {
+			$r = self::ERR_QUERY;
+		}
+		elseif (property_exists($d, 'variables') && null !== $d->variables && !$d->variables instanceof SC) {
+			$r = self::ERR_VARS;
+		}
+		elseif (property_exists($d, 'operationName') && null !== $d->operationName && !is_string($d->operationName)) {
+			$r = self::ERR_OP;
 		}
 		return $r;
 	}
@@ -175,32 +207,6 @@ final class FrontControllerInterface {
 				? self::ERR_JSON
 				: (null !== $v && !$v instanceof SC ? self::ERR_VARS : '')
 			;
-		}
-		return $r;
-	}
-
-	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
-	 * @used-by self::validate()
-	 */
-	private function validatePost(HttpReq $req):string {
-		$r = ''; /** @var string $r */
-		$body = (string)$req->getContent(); /** @var string $body */
-		$ct = (string)$req->getHeader('Content-Type'); /** @var string $ct */
-		if (self::MAX_BODY_BYTES >= strlen($body) && false === stripos($ct, 'multipart/form-data')) {
-			$trim = ltrim($body, " \t\r\n"); /** @var string $trim */
-			if ('' === $trim || '{' !== $trim[0]) {
-				$r = self::ERR_JSON;
-			}
-			else {
-				$data = json_decode($trim, false);
-				$r = JSON_ERROR_NONE !== json_last_error() || !$data instanceof SC
-					? self::ERR_JSON
-					: self::validateFields($data)
-				;
-			}
 		}
 		return $r;
 	}

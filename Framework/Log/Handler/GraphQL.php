@@ -16,6 +16,27 @@ use Throwable as Th;
 final class GraphQL extends _P {
 	/**
 	 * 2026-12-27
+	 * "Handle client-safe GraphQL 4xx errors without production log storms":
+	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @override
+	 * @see \Df\Framework\Log\Handler::_p()
+	 * @used-by \Df\Framework\Log\Handler::p()
+	 */
+	protected function _p():bool {
+		$r = false; /** @var bool $r */
+		if (self::isProduction() && !self::isForceLog() && self::isClientRecord($rec = $this->r())) {
+			$rawBody = (string)@file_get_contents('php://input', false, null, 0, 65536); /** @var string $rawBody */
+			$inputs = array_merge([(string)$rec->msg()], self::chainMessages($rec->e()), [$rawBody], self::collectServerInputs()); /** @var string[] $inputs */
+			$r = !self::hasExploitPayload($inputs);
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-27
 	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
@@ -135,24 +156,6 @@ final class GraphQL extends _P {
 			$res = !self::hasExploitPayload($allInputs);
 		}
 		return $res;
-	}
-
-	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * @override
-	 * @see \Df\Framework\Log\Handler::_p()
-	 * @used-by \Df\Framework\Log\Handler::p()
-	 */
-	protected function _p():bool {
-		$r = false; /** @var bool $r */
-		if (self::isProduction() && !self::isForceLog() && self::isClientRecord($rec = $this->r())) {
-			$rawBody = (string)@file_get_contents('php://input', false, null, 0, 65536); /** @var string $rawBody */
-			$inputs = array_merge([(string)$rec->msg()], self::chainMessages($rec->e()), [$rawBody], self::collectServerInputs()); /** @var string[] $inputs */
-			$r = !self::hasExploitPayload($inputs);
-		}
-		return $r;
 	}
 
 	/**

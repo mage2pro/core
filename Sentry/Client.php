@@ -367,13 +367,6 @@ final class Client {
 	private function getUserAgent():string {return 'mage2.pro/' . df_core_version();}
 
 	/**
-	 * 2016-12-23
-	 * @used-by self::captureException()
-	 * @param array(string => string|int|array) $frame
-	 */
-	private static function needSkipFrame(array $frame):bool {return ErrorHandler::class === dfa($frame, 'class');}
-
-	/**
 	 * 2020-06-27
 	 * @used-by self::capture()
 	 * @param array(string => mixed) $d
@@ -392,6 +385,16 @@ final class Client {
 			}
 		}
 	}
+
+	/**
+	 * 2016-12-23
+	 * 2026-12-29
+	 * "Place non-static methods before static methods across all mage2pro/core classes":
+	 * https://github.com/mage2pro/core/issues/505
+	 * @used-by self::captureException()
+	 * @param array(string => string|int|array) $frame
+	 */
+	private static function needSkipFrame(array $frame):bool {return ErrorHandler::class === dfa($frame, 'class');}
 
 	/**
 	 * 2022-12-09
