@@ -50,7 +50,6 @@ function df_checkout_message(string $s, bool $success):void {
  * @used-by df_order_last()
  * @used-by df_quote()
  * @used-by Df\Customer\Observer\CopyFieldset\OrderAddressToCustomer::execute()
- * @used-by Df\Payment\Block\Info::ii()
  * @used-by Df\Payment\CustomerReturn::execute()
  * @used-by Df\Payment\W\Strategy\ConfirmPending::_handle()
  * @used-by Dfe\AlphaCommerceHub\W\Reader::reqFilter()
@@ -67,7 +66,7 @@ function df_checkout_session() {return df_o(Session::class);}
  * 2018-10-06
  * @used-by df_redirect_to_payment()
  * @used-by df_redirect_to_success()
- * @used-by Df\Payment\Block\Info::ii()
+ * @used-by Df\Payment\Block\CheckoutSuccess::_toHtml()
  * @used-by Df\Payment\W\Action::execute()
  * @used-by Dfe\AlphaCommerceHub\W\Reader::reqFilter()
  * @used-by Dfe\CheckoutCom\Handler\CustomerReturn::p()

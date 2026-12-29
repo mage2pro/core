@@ -12,7 +12,6 @@ use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\AbstractBlock as _P;
 use Magento\Payment\Model\Info as I;
 use Magento\Payment\Model\InfoInterface as II;
-use Magento\Payment\Model\MethodInterface as IM;
 use Magento\Quote\Model\Quote\Payment as QP;
 use Magento\Sales\Model\Order as O;
 use Magento\Sales\Model\Order\Payment as OP;
@@ -75,25 +74,14 @@ abstract class Info extends _P {
 	 *		$paymentBlock->getMethod()->setStore($storeId);
 	 *		$paymentBlockHtml = $paymentBlock->toHtml();
 	 * https://github.com/magento/magento2/blob/2.2.0-RC1.6/app/code/Magento/Payment/Helper/Data.php#L198-L226
-	 * 2026-12-27
-	 * "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
-	 * https://github.com/mage2pro/core/issues/489
-	 * 2026-12-28
-	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
-	 * https://github.com/mage2pro/core/issues/496
-	 * «Df\Payment\Block\Info::getMethod(): Return value must be of type Df\Payment\Method,
-	 * Magento\OfflinePayments\Model\Checkmo returned» (Magento 2.4-develop, PHP 8.4):
-	 * 1) Commit b8101ea36 (2022-11-07, issue #168) narrowed the return type from `:IM` to `:M`;
-	 *    commit eafb32e03 (#489) widened it back to `:IM`.
-	 * 2) Modules subscribe `Df\Payment\Block\Info` descendants into `checkout_onepage_success`
-	 *    (e.g. mage2pro/ginger-payments-base view/frontend/layout/checkout_onepage_success.xml#L8-L10
-	 *    and mage2pro/moip view/frontend/layout/checkout_onepage_success.xml#L9-L11), so Magento renders
-	 *    them even when an order was paid via a non-Df method such as `checkmo`.
-	 * 3) Because @see self::m() returns any `\Magento\Payment\Model\MethodInterface` so @see self::_toHtml()
-	 *    can short-circuit via `!($m = $this->m()) instanceof M`, never narrow `:IM` back to `:M`.
-	 * @return M|IM
+	 * 2026-12-29
+	 * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+	 * https://github.com/mage2pro/core/issues/502
+	 * Checkout success rendering now dispatches through @see \Df\Payment\Block\CheckoutSuccess
+	 * only when the order payment method is an instance of @see \Df\Payment\Method,
+	 * so `getMethod()` safely enforces the strict `:M` return type again.
 	 */
-	final function getMethod():IM {return $this->m();}
+	final function getMethod():M {return $this->m();}
 
 	/**
 	 * 2017-08-03
@@ -217,7 +205,6 @@ abstract class Info extends _P {
 	 */
 	final protected function _toHtml():string {return
 		(
-			!($m = $this->m()) instanceof M
 			/**
 			 * 2017-04-01
 			 * Результат вполне может быть абстрактным:
@@ -225,8 +212,11 @@ abstract class Info extends _P {
 			 * @var string $с
 			 * @var string|null $s
 			 */
-			|| !($с = dfpm_c($this, true))
-			|| !is_a($m, $с)
+			# 2026-12-29
+			# "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+			# https://github.com/mage2pro/core/issues/502
+			!($с = dfpm_c($this, true))
+			|| !is_a($this->m(), $с)
 		) ? '' : (
 			$this->_pdf ? $this->rPDF() : (
 				df_sales_email_sending() ? $this->rEmail() : (
@@ -340,7 +330,12 @@ abstract class Info extends _P {
 	 * @used-by \Dfe\Square\Block\Info::prepare()
 	 * @return II|I|OP|QP|mixed
 	 */
-	final protected function ii(string $k = '') {return dfad($this->_i ?: df_order_last()->getPayment(), $k);}
+	final protected function ii(string $k = '') {
+		# 2026-12-29
+		# "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+		# https://github.com/mage2pro/core/issues/502
+		return dfad($this->_i, $k);
+	}
 
 	/**
 	 * 2016-05-21
@@ -379,33 +374,25 @@ abstract class Info extends _P {
 	 * @used-by \Df\StripeClone\Block\Info::cardDataFromChargeResponse()
 	 * @used-by \Df\StripeClone\Block\Info::cf()
 	 * @used-by \Dfe\Vantiv\Block\Info::card()
-	 * 2026-12-27
-	 * "Fix TypeError in Df\Payment\Block\Info::m() on checkout success for non-Df payment methods":
-	 * https://github.com/mage2pro/core/issues/489
-	 * 2026-12-28
-	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
-	 * https://github.com/mage2pro/core/issues/496
-	 * «Df\Payment\Block\Info::m(): Return value must be of type Df\Payment\Method,
-	 * Magento\OfflinePayments\Model\Checkmo returned» (Magento 2.4-develop, PHP 8.4):
-	 * 1) Commit b8101ea36 (2022-11-07, issue #168) narrowed the return type to `:M`;
-	 *    commit eafb32e03 (#489) widened it back to `:IM`.
-	 * 2) On `checkout/onepage/success`, layout-subscribed `Dfe_*` payment blocks
-	 *    (mage2pro/ginger-payments-base and mage2pro/moip `checkout_onepage_success.xml`) execute
-	 *    @see self::getCacheKeyInfo() and @see self::_toHtml() for orders paid with non-Df methods (`checkmo`),
-	 *    where @see dfpm() returns `\Magento\OfflinePayments\Model\Checkmo`.
-	 * 3) @see self::_toHtml() already guards `!($m = $this->m()) instanceof M` to return `''`;
-	 *    narrowing `:IM` to `:M` throws `TypeError` before that guard runs, so `:IM` must stay preserved.
-	 * @return M|IM
+	 * 2026-12-29
+	 * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+	 * https://github.com/mage2pro/core/issues/502
+	 * Checkout success rendering now dispatches through @see \Df\Payment\Block\CheckoutSuccess
+	 * only when the order payment method is an instance of @see \Df\Payment\Method,
+	 * so `m()` safely enforces the strict `:M` return type again.
 	 */
-	protected function m():IM {return dfpm($this->ii());}
+	protected function m():M {return dfpm($this->ii());}
 
 	/**
 	 * 2017-03-29
+	 * 2026-12-29
+	 * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+	 * https://github.com/mage2pro/core/issues/502
 	 * @used-by self::rCheckoutSuccess()
 	 * @see \Dfe\GingerPaymentsBase\Block\Info::msgCheckoutSuccess()
 	 * @see \Dfe\Moip\Block\Info\Boleto::msgCheckoutSuccess()
 	 */
-	protected function msgCheckoutSuccess():string {return 'Not implemented.';}
+	protected function msgCheckoutSuccess():string {return '';}
 
 	/**
 	 * 2017-03-29
@@ -613,7 +600,10 @@ abstract class Info extends _P {
 	 * https://github.com/mage2pro/core/blob/2.4.9/Checkout/view/frontend/web/success.less#L5
 	 * @used-by self::_toHtml()
 	 */
-	private function rCheckoutSuccess():string {/** @var M|IM $m */ return
+	private function rCheckoutSuccess():string {return
+		# 2026-12-29
+		# "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+		# https://github.com/mage2pro/core/issues/502
 		!($s = $this->msgCheckoutSuccess()) ? '' : df_tag('div', 'df-checkout-success', $s)
 	;}
 

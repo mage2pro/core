@@ -1,0 +1,14 @@
+<?xml version='1.0'?>
+<!-- 2026-12-29
+"Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
+https://github.com/mage2pro/core/issues/502 -->
+<page
+	xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:noNamespaceSchemaLocation='urn:magento:framework:View/Layout/etc/page_configuration.xsd'
+>
+	<body>
+		<referenceContainer name='order.success.additional.info'>
+			<block class='Df\Payment\Block\CheckoutSuccess' name='df_payment_checkout_success'/>
+		</referenceContainer>
+	</body>
+</page>

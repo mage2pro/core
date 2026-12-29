@@ -30,6 +30,7 @@ function dfp_my($v):bool {return $v && dfpm($v) instanceof M;}
  * @used-by dfpm_title()
  * @used-by dfpmq()
  * @used-by dfps()
+ * @used-by Df\Payment\Block\CheckoutSuccess::_toHtml()
  * @used-by Df\Payment\Choice::f()
  * @used-by Df\Payment\Currency::f()
  * @used-by Df\Payment\Observer\DataProvider\SearchResult::execute()
