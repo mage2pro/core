@@ -30,6 +30,10 @@ final class FrontControllerInterface {
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::_assertPass()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::_assertReject()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t08()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t09()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t11()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t12()
 	 * @used-by Framework/etc/graphql/di.xml
 	 */
 	function __construct(HttpRes $res, State $state, IL $logger, ?EnvelopeValidator $validator = null) {
@@ -47,6 +51,10 @@ final class FrontControllerInterface {
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::_assertPass()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::_assertReject()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t08()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t09()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t11()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t12()
 	 * @used-by Framework/etc/graphql/di.xml
 	 */
 	function aroundDispatch(Sb $sb, \Closure $f, IReq $req):IRes {
@@ -57,7 +65,33 @@ final class FrontControllerInterface {
 		# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
 		# https://github.com/mage2pro/core/issues/507
 		$err = $req instanceof HttpReq ? $this->_validator->validate($req) : []; /** @var array(int|string) $err */
-		return !$err ? $f($req) : $this->reject((string)$err[1], (int)$err[0]);
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		return !$err ? $f($req) : $this->reject($req, (string)$err[1], (int)$err[0]);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::reject()
+	 * @return string[]
+	 */
+	private function extractProbeInputs(HttpReq $req, string $body):array {
+		$r = []; /** @var string[] $r */
+		if ('' !== $body) {
+			$r[] = substr($body, 0, 65536);
+		}
+		foreach (array_slice($req->getParams(), 0, 32) as $v) {
+			if (is_string($v) && '' !== $v) {
+				$r[] = substr($v, 0, 4096);
+			}
+			elseif (is_array($v)) {
+				$r[] = substr((string)json_encode($v), 0, 4096);
+			}
+		}
+		return $r;
 	}
 
 	/**
@@ -67,12 +101,22 @@ final class FrontControllerInterface {
 	 * 2026-12-29
 	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
 	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
 	 * @used-by self::aroundDispatch()
 	 */
-	private function reject(string $err, int $code = 400):IRes {
-		if (!GraphQLH::isProduction($this->_state->getMode()) || GraphQLH::isForceLog()) {
-			$this->_logger->error($err);
-		}
+	private function reject(HttpReq $req, string $err, int $code = 400):IRes {
+		$body = (string)$req->getContent(); /** @var string $body */
+		$len = '' !== $body ? strlen($body) : (int)$req->getHeader('Content-Length'); /** @var int $len */
+		GraphQLH::recordRejection($this->_logger, $this->_state->getMode(), [
+			'code' => $code
+			,'ct' => (string)$req->getHeader('Content-Type')
+			,'len' => $len
+			,'method' => $req->isPost() ? 'POST' : ($req->isGet() ? 'GET' : '')
+			,'msg' => $err
+			,'src' => 'front'
+		], $this->extractProbeInputs($req, $body));
 		$this->_res->setHttpResponseCode($code);
 		$this->_res->setHeader('Content-Type', 'application/json', true);
 		$this->_res->setNoCacheHeaders();

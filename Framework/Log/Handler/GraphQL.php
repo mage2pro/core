@@ -4,7 +4,12 @@ namespace Df\Framework\Log\Handler;
 use Df\Framework\Log\Handler as _P;
 use Df\Framework\Log\Record;
 use GraphQL\Error\ClientAware as CA;
+use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\State;
+# 2026-12-29
+# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+# https://github.com/mage2pro/core/issues/508
+use Psr\Log\LoggerInterface as IL;
 use Throwable as Th;
 /**
  * 2026-12-27
@@ -27,12 +32,70 @@ final class GraphQL extends _P {
 	 */
 	protected function _p():bool {
 		$r = false; /** @var bool $r */
-		if (self::isProduction() && !self::isForceLog() && self::isClientRecord($rec = $this->r())) {
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		if (self::isProduction() && !self::isDebugRequest() && self::isClientRecord($rec = $this->r())) {
 			$rawBody = (string)@file_get_contents('php://input', false, null, 0, 65536); /** @var string $rawBody */
 			$inputs = array_merge([(string)$rec->msg()], self::chainMessages($rec->e()), [$rawBody], self::collectServerInputs()); /** @var string[] $inputs */
-			$r = !self::hasExploitPayload($inputs);
+			if ($r = !self::hasExploitPayload($inputs)) {
+				self::logInfo((string)$rec->msg(), ['src' => 'handler']);
+			}
 		}
 		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t10()
+	 */
+	static function allowRateLimitedInfo(?ICache $cache = null, ?int $now = null):bool {return df_try(function() use($cache, $now):bool {
+		$r = false; /** @var bool $r */
+		$c = null !== $cache ? $cache : (null !== self::$_infoCache ? self::$_infoCache : df_cache()); /** @var ICache $c */
+		$ts = null !== $now ? $now : time(); /** @var int $ts */
+		$key = self::RATE_LIMIT_PREFIX . (int)floor($ts / self::RATE_LIMIT_TTL); /** @var string $key */
+		$raw = $c->load($key); /** @var string|false $raw */
+		$n = false === $raw ? 0 : (int)$raw; /** @var int $n */
+		if (self::RATE_LIMIT_MAX > $n) {
+			$r = false !== $c->save((string)($n + 1), $key, [], self::RATE_LIMIT_TTL);
+		}
+		return $r;
+	}, false);}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 * @used-by self::recordRejection()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t09()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t11()
+	 * @param array(string => mixed) $fields [optional]
+	 * @param array(string => mixed)|null $server [optional]
+	 * @return array(string => mixed)
+	 */
+	static function buildContext(array $fields = [], ?array $server = null):array {
+		$s = null !== $server ? $server : $_SERVER; /** @var array(string => mixed) $s */
+		$r = self::extractServerContext($s); /** @var array(string => mixed) $r */
+		foreach ($fields as $k => $v) {
+			$ks = (string)$k; /** @var string $ks */
+			if ('' === $ks || preg_match('/pass|token|secret|auth|cookie|key|debug/i', $ks)) {
+				continue;
+			}
+			if (is_int($v) || is_float($v) || is_bool($v)) {
+				$r[$ks] = $v;
+			}
+			else {
+				$clean = self::normalizeContextField($ks, $v); /** @var string $clean */
+				if ('' !== $clean) {
+					$r[$ks] = $clean;
+				}
+			}
+		}
+		return self::trimContextToBudget($r);
 	}
 
 	/**
@@ -41,6 +104,7 @@ final class GraphQL extends _P {
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::_p()
+	 * @used-by self::recordRejection()
 	 * @param array(string => mixed)|null $server [optional]
 	 * @return string[]
 	 */
@@ -62,6 +126,7 @@ final class GraphQL extends _P {
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::_p()
+	 * @used-by self::recordRejection()
 	 * @used-by self::shouldSuppress()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
@@ -99,20 +164,46 @@ final class GraphQL extends _P {
 	}
 
 	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::_p()
+	 * @used-by self::recordRejection()
+	 * @used-by self::shouldSuppress()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t08()
+	 * @param array(string => mixed)|null $server [optional]
+	 */
+	static function isDebugRequest(?array $server = null):bool {
+		$r = self::isForceLog($server); /** @var bool $r */
+		if (!$r) {
+			$tok = self::envVal('DF_GRAPHQL_DEBUG_TOKEN', $server); /** @var string $tok */
+			$hdr = self::envVal('HTTP_X_DF_GRAPHQL_DEBUG', $server); /** @var string $hdr */
+			$r = '' !== $tok && '' !== $hdr && hash_equals($tok, $hdr);
+		}
+		if (!$r) {
+			$ipsRaw = self::envVal('DF_GRAPHQL_DEBUG_IPS', $server); /** @var string $ipsRaw */
+			$remote = trim((string)dfa(null !== $server ? $server : $_SERVER, 'REMOTE_ADDR')); /** @var string $remote */
+			if ('' !== $ipsRaw && '' !== $remote) {
+				$allowed = array_filter(array_map('trim', explode(',', $ipsRaw))); /** @var string[] $allowed */
+				$r = in_array($remote, $allowed, true);
+			}
+		}
+		return $r;
+	}
+
+	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
-	 * @used-by self::_p()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
+	 * @used-by self::isDebugRequest()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 * @param array(string => mixed)|null $server [optional]
 	 */
 	static function isForceLog(?array $server = null):bool {
-		$raw = null !== $server
-			? dfa($server, 'DF_GRAPHQL_LOG_ALL')
-			: (dfa($_SERVER, 'DF_GRAPHQL_LOG_ALL') ?: getenv('DF_GRAPHQL_LOG_ALL'))
-		;
-		$v = strtolower(trim((string)$raw)); /** @var string $v */
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		$v = strtolower(self::envVal('DF_GRAPHQL_LOG_ALL', $server)); /** @var string $v */
 		return '' !== $v && '0' !== $v && 'false' !== $v;
 	}
 
@@ -121,19 +212,72 @@ final class GraphQL extends _P {
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
+	 * @used-by self::recordRejection()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 */
 	static function isProduction(?string $mode = null):bool {
-		if (null !== $mode) {
-			$m = $mode; /** @var string $m */
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		$m = null !== $mode ? $mode : self::currentMode(); /** @var string $m */
+		return State::MODE_PRODUCTION === $m;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::_p()
+	 * @used-by self::recordRejection()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t10()
+	 * @param array(string => mixed) $ctx [optional]
+	 */
+	static function logInfo(string $msg, array $ctx = [], ?ICache $cache = null, ?callable $writer = null):bool {
+		$r = false; /** @var bool $r */
+		if (!self::$_inInfo) {
+			self::$_inInfo = true;
+			try {
+				if (self::allowRateLimitedInfo($cache)) {
+					$safe = self::buildContext($ctx + ['msg' => $msg]); /** @var array(string => mixed) $safe */
+					$line = str_replace(["\r", "\n"], ' ', gmdate('Y-m-d\TH:i:s\Z') . ' ' . self::encodeJson($safe)); /** @var string $line */
+					$w = null !== $writer ? $writer : self::$_infoWriter;
+					$r = df_try(function() use($line, $w):bool {
+						if (null !== $w) {
+							$w($line);
+						}
+						else {
+							clearstatcache(true, BP . '/var/log/' . self::INFO_LOG);
+							df_report(self::INFO_LOG, $line, true);
+						}
+						return true;
+					}, false);
+				}
+			}
+			finally {self::$_inInfo = false;}
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
+	 * @param array(string => mixed) $meta
+	 * @param string[] $probeInputs
+	 */
+	static function recordRejection(IL $logger, string $mode, array $meta, array $probeInputs):bool {
+		$err = (string)dfa($meta, 'msg', ''); /** @var string $err */
+		$inputs = array_merge([$err], self::collectServerInputs(), $probeInputs); /** @var string[] $inputs */
+		if (!self::isProduction($mode) || self::isDebugRequest() || self::hasExploitPayload($inputs)) {
+			$logger->error($err, self::buildContext($meta));
+			$r = true; /** @var bool $r */
 		}
 		else {
-			try {$m = (string)df_app_state()->getMode();}
-			catch (Th $th) {$m = '';}
+			$r = self::logInfo($err, $meta);
 		}
-		return State::MODE_PRODUCTION === $m;
+		return $r;
 	}
 
 	/**
@@ -146,16 +290,40 @@ final class GraphQL extends _P {
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t04()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t07()
+	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t11()
 	 * @param string[] $inputs
 	 * @param array(array(string => mixed))|null $bt [optional]
 	 */
 	static function shouldSuppress(Record $r, string $mode, array $inputs, ?array $bt = null):bool {
 		$res = false; /** @var bool $res */
-		if (self::isProduction($mode) && self::isClientRecord($r, $bt)) {
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		if (self::isProduction($mode) && !self::isDebugRequest() && self::isClientRecord($r, $bt)) {
 			$allInputs = array_merge([(string)$r->msg()], self::chainMessages($r->e()), $inputs); /** @var string[] $allInputs */
 			$res = !self::hasExploitPayload($allInputs);
 		}
 		return $res;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
+	 * @return mixed
+	 */
+	static function withInfoSink(?ICache $cache, ?callable $writer, \Closure $fn) {
+		$prevCache = self::$_infoCache; /** @var ICache|null $prevCache */
+		$prevWriter = self::$_infoWriter; /** @var callable|null $prevWriter */
+		self::$_infoCache = $cache;
+		self::$_infoWriter = $writer;
+		try {return $fn();}
+		finally {
+			self::$_infoCache = $prevCache;
+			self::$_infoWriter = $prevWriter;
+		}
 	}
 
 	/**
@@ -178,6 +346,14 @@ final class GraphQL extends _P {
 	}
 
 	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::isProduction()
+	 */
+	private static function currentMode():string {return df_try(function():string {return (string)df_app_state()->getMode();}, '');}
+
+	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
@@ -193,6 +369,67 @@ final class GraphQL extends _P {
 			}, $r);
 		}
 		return strtolower($r);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 * @used-by self::trimContextToBudget()
+	 * @param array(string => mixed) $data
+	 */
+	private static function encodeJson(array $data):string {
+		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | (defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0); /** @var int $flags */
+		$r = json_encode($data, $flags);
+		return is_string($r) ? $r : '{}';
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::isDebugRequest()
+	 * @used-by self::isForceLog()
+	 * @param array(string => mixed)|null $server
+	 */
+	private static function envVal(string $k, ?array $server):string {
+		if (null !== $server) {
+			$raw = dfa($server, $k);
+		}
+		else {
+			$raw = dfa($_SERVER, $k);
+			if (null === $raw || '' === $raw) {
+				$raw = getenv($k);
+			}
+		}
+		return is_string($raw) || is_int($raw) || is_float($raw) ? trim((string)$raw) : '';
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::buildContext()
+	 * @param array(string => mixed) $s
+	 * @return array(string => string)
+	 */
+	private static function extractServerContext(array $s):array {
+		$r = []; /** @var array(string => string) $r */
+		$map = [
+			'HTTP_CONTENT_CURRENCY' => 'currency'
+			,'HTTP_STORE' => 'store'
+			,'REMOTE_ADDR' => 'ip'
+			,'REQUEST_METHOD' => 'method'
+			,'REQUEST_URI' => 'uri'
+		]; /** @var array(string => string) $map */
+		foreach ($map as $sk => $ck) {/** @var string $sk */ /** @var string $ck */
+			$clean = self::normalizeContextField($ck, dfa($s, $sk)); /** @var string $clean */
+			if ('' !== $clean) {
+				$r[$ck] = $clean;
+			}
+		}
+		return $r;
 	}
 
 	/**
@@ -251,13 +488,117 @@ final class GraphQL extends _P {
 	private static function matchesCaller(array $frames, string $c, string $m):bool {
 		$r = false; /** @var bool $r */
 		foreach ($frames as $f) {/** @var array $f */
-			if ($c === dfa($f, 'class') && $m === dfa($f, 'function')) {
+			# 2026-12-29
+			# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+			# https://github.com/mage2pro/core/issues/508
+			$fc = dfa($f, 'class');
+			$fm = dfa($f, 'function');
+			if (is_string($fc) && is_string($fm) && 0 === strcasecmp($c, $fc) && 0 === strcasecmp($m, $fm)) {
 				$r = true;
 				break;
 			}
 		}
 		return $r;
 	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::buildContext()
+	 * @used-by self::extractServerContext()
+	 * @param mixed $v
+	 */
+	private static function normalizeContextField(string $k, $v):string {
+		$r = is_string($v) || is_int($v) || is_float($v) ? (string)$v : ''; /** @var string $r */
+		if ('' !== $r) {
+			if (function_exists('mb_convert_encoding')) {
+				$r = (string)mb_convert_encoding($r, 'UTF-8', 'UTF-8');
+			}
+			elseif (function_exists('iconv')) {
+				$r = (string)@iconv('UTF-8', 'UTF-8//IGNORE', $r);
+			}
+			if ('uri' === $k) {
+				$path = parse_url($r, PHP_URL_PATH);
+				$r = is_string($path) ? $path : '';
+			}
+			elseif ('ct' === $k && false !== ($pos = strpos($r, ';'))) {
+				$r = substr($r, 0, $pos);
+			}
+			$r = (string)preg_replace('/bearer\s+\S+/i', '[redacted]', $r);
+			$r = trim((string)preg_replace('/[\x00-\x1F\x7F]+/', ' ', $r));
+			$cap = 'msg' === $k ? 160 : ('uri' === $k ? 80 : 64); /** @var int $cap */
+			if ($cap < strlen($r)) {
+				$r = function_exists('mb_strcut') ? mb_strcut($r, 0, $cap, 'UTF-8') : substr($r, 0, $cap);
+			}
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::buildContext()
+	 * @param array(string => mixed) $ctx
+	 * @return array(string => mixed)
+	 */
+	private static function trimContextToBudget(array $ctx):array {
+		$r = $ctx; /** @var array(string => mixed) $r */
+		$keep = ['code' => 1, 'ct' => 1, 'currency' => 1, 'ip' => 1, 'len' => 1, 'method' => 1, 'msg' => 1, 'src' => 1, 'store' => 1, 'uri' => 1]; /** @var array(string => int) $keep */
+		foreach (array_keys($r) as $k) {
+			if (self::CTX_MAX_BYTES >= strlen(self::encodeJson($r))) {break;}
+			if (!isset($keep[$k])) {unset($r[$k]);}
+		}
+		foreach (['currency', 'store', 'ip', 'ct', 'uri', 'len', 'method'] as $k) {
+			if (self::CTX_MAX_BYTES >= strlen(self::encodeJson($r))) {break;}
+			unset($r[$k]);
+		}
+		if (self::CTX_MAX_BYTES < strlen(self::encodeJson($r))) {
+			$msg = (string)dfa($ctx, 'msg', ''); /** @var string $msg */
+			$r = ['msg' => function_exists('mb_strcut') ? mb_strcut($msg, 0, 160, 'UTF-8') : substr($msg, 0, 160)];
+			if (isset($ctx['code'])) {$r['code'] = $ctx['code'];}
+			if (isset($ctx['src'])) {$r['src'] = $ctx['src'];}
+		}
+		return $r;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 * @var bool
+	 */
+	private static $_inInfo = false;
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::allowRateLimitedInfo()
+	 * @used-by self::withInfoSink()
+	 * @var ICache|null
+	 */
+	private static $_infoCache;
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 * @used-by self::withInfoSink()
+	 * @var callable|null
+	 */
+	private static $_infoWriter;
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::trimContextToBudget()
+	 */
+	private const CTX_MAX_BYTES = 512;
 
 	/**
 	 * 2026-12-27
@@ -280,6 +621,38 @@ final class GraphQL extends _P {
 	];
 
 	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::logInfo()
+	 */
+	private const INFO_LOG = 'mage2.pro/info/df-graphql.log';
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::allowRateLimitedInfo()
+	 */
+	private const RATE_LIMIT_MAX = 10;
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::allowRateLimitedInfo()
+	 */
+	private const RATE_LIMIT_PREFIX = 'df_graphql_info_';
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @used-by self::allowRateLimitedInfo()
+	 */
+	private const RATE_LIMIT_TTL = 60;
+
+	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
@@ -299,13 +672,16 @@ final class GraphQL extends _P {
 	 * @used-by self::isStringClientError()
 	 */
 	private const STRING_RULES = [
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
 		[
-			'Magento\DirectoryGraphQL\Controller\HttpHeaderProcessor\CurrencyProcessor'
+			'Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor'
 			,'processHeaderValue'
 			,['Currency not allowed for store ', "The store that was requested wasn't found."]
 		]
 		,[
-			'Magento\GraphQLCache\Controller\Plugin\GraphQL'
+			'Magento\GraphQlCache\Controller\Plugin\GraphQl'
 			,'beforeDispatch'
 			,[
 				'Mutation requests allowed only for POST requests'
@@ -316,7 +692,7 @@ final class GraphQL extends _P {
 			]
 		]
 		,[
-			'Magento\StoreGraphQL\Controller\HttpHeaderProcessor\StoreProcessor'
+			'Magento\StoreGraphQl\Controller\HttpHeaderProcessor\StoreProcessor'
 			,'processHeaderValue'
 			,["The store that was requested wasn't found."]
 		]

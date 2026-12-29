@@ -2,7 +2,9 @@
 # 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\Framework\Test\Plugin\App;
 use Df\Core\TestCase as _P;
+use Df\Framework\Log\Handler\GraphQL as GraphQLH;
 use Df\Framework\Plugin\App\FrontControllerInterface as Plugin;
+use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\FrontControllerInterface as IFront;
 use Magento\Framework\App\Request\Http as HttpReq;
 use Magento\Framework\App\RequestInterface as IReq;
@@ -107,7 +109,10 @@ final class FrontControllerInterface extends _P {
 		$this->_assertPass($this->_makePostReq(str_repeat('x', 1048577), 'multipart/form-data; boundary=abc'));
 		$this->_assertReject($this->_makePostReq('{"query":"{__typename}"}', 'text/plain'), 'Request content type must be application/json', ['code' => 415]);
 		$this->_assertReject($this->_makePostReq('"scalar"', ''), 'Request content type must be application/json', ['code' => 415]);
-		$this->_assertReject($this->_makePostReq(str_repeat('{', 1048577), 'application/json'), 'Request body is too large.', ['code' => 413]);
+		# 2026-12-29
+		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
+		# https://github.com/mage2pro/core/issues/508
+		$this->_assertReject($this->_makePostReq('{' . str_repeat(' ', 1048576), 'application/json'), 'Request body is too large.', ['code' => 413]);
 	}
 
 	/**
@@ -209,6 +214,112 @@ final class FrontControllerInterface extends _P {
 			$caught = 'Downstream' === $e->getMessage();
 		}
 		self::assertTrue($caught);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @test
+	 */
+	#[Test]
+	function t09():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+		$captured = []; /** @var array(string => mixed) $captured */
+		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+		$logger->expects(self::once())->method('error')->willReturnCallback(function(string $m, array $ctx = []) use(&$captured):void {
+			$captured = ['ctx' => $ctx, 'msg' => $m];
+		});
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{{var this.getTemplateFilter()}}'));
+		self::assertSame('Invalid JSON in GraphQL request.', $captured['msg']);
+		self::assertSame(400, $captured['ctx']['code']);
+		self::assertLessThanOrEqual(512, strlen((string)json_encode($captured['ctx'])));
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @test
+	 */
+	#[Test]
+	function t10():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+		$logger->expects(self::never())->method('error');
+		$store = []; /** @var array(string => string) $store */
+		$cache = self::createStub(ICache::class); /** @var ICache&Stub $cache */
+		$cache->method('load')->willReturnCallback(function(string $k) use(&$store) {return array_key_exists($k, $store) ? $store[$k] : false;});
+		$cache->method('save')->willReturnCallback(function(string $v, string $k) use(&$store):bool {$store[$k] = $v; return true;});
+		$lines = []; /** @var string[] $lines */
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$actual = GraphQLH::withInfoSink($cache, function(string $l) use(&$lines):void {$lines[] = $l;}, function() use($plugin, $ctrl, $res):HttpRes {
+			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		}); /** @var HttpRes $actual */
+		self::assertSame($res, $actual);
+		self::assertCount(1, $lines);
+		self::assertFalse(strpos($lines[0], "\n"));
+		$payload = json_decode((string)substr($lines[0], 21), true); /** @var array(string => mixed)|null $payload */
+		self::assertTrue(is_array($payload));
+		self::assertSame(400, $payload['code']);
+		self::assertSame('Invalid JSON in GraphQL request.', $payload['msg']);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @test
+	 */
+	#[Test]
+	function t11():void {
+		$prev = [
+			'DF_GRAPHQL_DEBUG_TOKEN' => array_key_exists('DF_GRAPHQL_DEBUG_TOKEN', $_SERVER) ? $_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] : null
+			,'HTTP_X_DF_GRAPHQL_DEBUG' => array_key_exists('HTTP_X_DF_GRAPHQL_DEBUG', $_SERVER) ? $_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] : null
+		]; /** @var array(string => mixed) $prev */
+		$_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] = 'dbg-secret-99';
+		$_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] = 'dbg-secret-99';
+		try {
+			$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+			$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+			$ctxOut = []; /** @var array(string => mixed) $ctxOut */
+			$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+			$logger->expects(self::once())->method('error')->willReturnCallback(function(string $m, array $ctx = []) use(&$ctxOut):void {$ctxOut = $ctx;});
+			$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+			$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			self::assertSame(400, $ctxOut['code']);
+			self::assertFalse(strpos((string)json_encode($ctxOut), 'dbg-secret-99'));
+		}
+		finally {
+			foreach ($prev as $k => $v) {
+				if (null === $v) {unset($_SERVER[$k]);}
+				else {$_SERVER[$k] = $v;}
+			}
+		}
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
+	 * https://github.com/mage2pro/core/issues/508
+	 * @test
+	 */
+	#[Test]
+	function t12():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Request body is too large.', 413); /** @var HttpRes&MockObject $res */
+		$ctxOut = []; /** @var array(string => mixed) $ctxOut */
+		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+		$logger->expects(self::once())->method('error')->willReturnCallback(function(string $m, array $ctx = []) use(&$ctxOut):void {$ctxOut = $ctx;});
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$body = '{{var this.getTemplateFilter()}}' . str_repeat('x', 1048576); /** @var string $body */
+		$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq($body));
+		self::assertSame(413, $ctxOut['code']);
+		self::assertSame(strlen($body), $ctxOut['len']);
+		self::assertLessThanOrEqual(512, strlen((string)json_encode($ctxOut)));
 	}
 
 	/**
