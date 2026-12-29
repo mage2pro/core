@@ -3,35 +3,23 @@
 namespace Df\Framework\Test\Plugin\App;
 use Df\Core\TestCase as _P;
 use Df\Framework\Plugin\App\FrontControllerInterface as Plugin;
-use InvalidArgumentException as IAE;
-use Magento\Framework\App\AreaInterface;
-use Magento\Framework\App\AreaList;
 use Magento\Framework\App\FrontControllerInterface as IFront;
 use Magento\Framework\App\Request\Http as HttpReq;
 use Magento\Framework\App\RequestInterface as IReq;
 use Magento\Framework\App\Response\Http as HttpRes;
 use Magento\Framework\App\State;
-use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\GraphQL\Exception\ExceptionFormatter;
-use Magento\Framework\GraphQL\Query\Fields as QueryFields;
-use Magento\Framework\GraphQL\Query\QueryParser;
-use Magento\Framework\GraphQL\Query\QueryProcessor;
-use Magento\Framework\GraphQL\Query\Resolver\ContextInterface;
-use Magento\Framework\GraphQL\Schema\SchemaGeneratorInterface;
-use Magento\Framework\Serialize\Serializer\Json;
-use Magento\Framework\Webapi\Response as WebapiRes;
-use Magento\GraphQL\Controller\GraphQL as GraphQLCtrl;
-use Magento\GraphQL\Controller\HttpRequestProcessor;
-use Magento\GraphQL\Helper\Query\Logger\LogData;
-use Magento\GraphQL\Model\Query\ContextFactoryInterface;
-use Magento\GraphQL\Model\Query\Logger\LoggerPool;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LoggerInterface as IL;
-use TypeError as TE;
+use RuntimeException as RE;
 /**
  * 2026-12-27
  * "Handle client-safe GraphQL 4xx errors without production log storms":
  * https://github.com/mage2pro/core/issues/492
+ * 2026-12-29
+ * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+ * https://github.com/mage2pro/core/issues/501
  */
 final class FrontControllerInterface extends _P {
 	/**
@@ -61,126 +49,167 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t01():void {
-		$ctrl = $this->createMock(IFront::class); /** @var IFront&MockObject $ctrl */
-		$expected = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $expected */
-		$res = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $res */
-		$res->expects(self::never())->method('setHttpResponseCode');
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::never())->method('error');
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeReq('{"query":"{__typename}"}'); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function() use($expected):HttpRes {return $expected;}, $req); /** @var HttpRes $actual */
-		self::assertSame($expected, $actual);
+		$bodies = [
+			'{"query":"{__typename}"}'
+			,'{}'
+			,'{"0":"a"}'
+			,'{"query":"{__typename}","variables":{},"operationName":null}'
+			,'{"query":"{__typename}","variables":{"0":"a"}}'
+			,'{"query":"{__typename}","variables":null}'
+		]; /** @var string[] $bodies */
+		foreach ($bodies as $body) {/** @var string $body */
+			$this->_assertPass($this->_makePostReq($body));
+		}
+		$this->_assertPass(self::createStub(IReq::class));
+		$this->_assertPass($this->_makeOtherReq());
 	}
 
 	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t02():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
-		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::never())->method('error');
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeReq('{broken'); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function(IReq $r) use($ctrl) {return $ctrl->dispatch($r);}, $req); /** @var HttpRes $actual */
-		self::assertSame($res, $actual);
+		$bad = ['', '   ', '{broken', '"scalar"', '123', 'true', 'null', '[]', '[1,2]']; /** @var string[] $bad */
+		foreach ($bad as $body) {/** @var string $body */
+			$this->_assertReject($this->_makePostReq($body), 'Invalid JSON in GraphQL request.');
+		}
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t03():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
-		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::once())->method('error');
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_DEVELOPER), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeReq('"scalar"'); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function(IReq $r) use($ctrl) {return $ctrl->dispatch($r);}, $req); /** @var HttpRes $actual */
-		self::assertSame($res, $actual);
+		$cases = [
+			['{"query":true}', 'GraphQL "query" must be a string.']
+			,['{"query":"{__typename}","variables":"scalar"}', 'GraphQL "variables" must be a JSON object.']
+			,['{"query":"{__typename}","variables":[]}', 'GraphQL "variables" must be a JSON object.']
+			,['{"query":"{__typename}","variables":[1,2]}', 'GraphQL "variables" must be a JSON object.']
+			,['{"query":"{__typename}","operationName":123}', 'GraphQL "operationName" must be a string.']
+		]; /** @var array(array(string)) $cases */
+		foreach ($cases as $c) {/** @var string[] $c */
+			$this->_assertReject($this->_makePostReq($c[0]), $c[1]);
+		}
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t04():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
-		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::once())->method('error');
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeReq('{"broken":"\\u007b\\u007bvar this.getTemplateFilter()\\u007d\\u007d"'); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function(IReq $r) use($ctrl) {return $ctrl->dispatch($r);}, $req); /** @var HttpRes $actual */
-		self::assertSame($res, $actual);
+		$this->_assertPass($this->_makePostReq('{"query":"{__typename}"}', 'text/plain'));
+		$this->_assertPass($this->_makePostReq('{broken', 'multipart/form-data; boundary=abc'));
+		$this->_assertPass($this->_makePostReq(str_repeat('{', 1048577), 'application/json'));
+		$this->_assertReject($this->_makePostReq('{broken', 'text/plain'), 'Invalid JSON in GraphQL request.');
+		$this->_assertReject($this->_makePostReq('"scalar"', ''), 'Invalid JSON in GraphQL request.');
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t05():void {
-		$ctrl = $this->createMock(IFront::class); /** @var IFront&MockObject $ctrl */
-		$res = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeReq('{}'); /** @var HttpReq&MockObject $req */
-		$caught = false; /** @var bool $caught */
-		try {$plugin->aroundDispatch($ctrl, function():void {throw new IAE('Other failure');}, $req);}
-		catch (IAE $e) {$caught = 'Other failure' === $e->getMessage();}
-		self::assertTrue($caught);
-		$caughtTe = false; /** @var bool $caughtTe */
-		try {$plugin->aroundDispatch($ctrl, function():void {throw new TE('Other type error');}, $req);}
-		catch (TE $e) {$caughtTe = 'Other type error' === $e->getMessage();}
-		self::assertTrue($caughtTe);
+		$valid = [
+			['query' => '{__typename}']
+			,['query' => '{__typename}', 'variables' => null]
+			,['query' => '{__typename}', 'variables' => 'null']
+			,['query' => '{__typename}', 'variables' => '{}']
+			,['query' => '{__typename}', 'variables' => '{"0":"a"}']
+			,['query' => '{__typename}', 'variables' => '{"id":1}', 'operationName' => 'GetId']
+		]; /** @var array(array(string => mixed)) $valid */
+		foreach ($valid as $params) {/** @var array(string => mixed) $params */
+			$this->_assertPass($this->_makeGetReq($params));
+		}
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t06():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
-		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::never())->method('error');
-		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeGetReq(['query' => '{__typename}', 'variables' => '{broken']); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function(IReq $r) use($ctrl) {return $ctrl->dispatch($r);}, $req); /** @var HttpRes $actual */
-		self::assertSame($res, $actual);
+		$cases = [
+			[['query' => '{__typename}', 'variables' => ''], 'Invalid JSON in GraphQL request.']
+			,[['query' => '{__typename}', 'variables' => '{broken'], 'Invalid JSON in GraphQL request.']
+			,[['query' => '{__typename}', 'variables' => '"scalar"'], 'GraphQL "variables" must be a JSON object.']
+			,[['query' => '{__typename}', 'variables' => '[]'], 'GraphQL "variables" must be a JSON object.']
+			,[['query' => '{__typename}', 'variables' => '[1,2]'], 'GraphQL "variables" must be a JSON object.']
+			,[['query' => ['x']], 'GraphQL "query" must be a string.']
+			,[['query' => '{__typename}', 'variables' => ['x']], 'GraphQL "variables" must be a JSON object.']
+			,[['query' => '{__typename}', 'operationName' => ['x']], 'GraphQL "operationName" must be a string.']
+		]; /** @var array(array(mixed)) $cases */
+		foreach ($cases as $c) {/** @var array(mixed) $c */
+			$this->_assertReject($this->_makeGetReq($c[0]), $c[1]);
+		}
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @test
 	 */
+	#[Test]
 	function t07():void {
-		$ctrl = $this->_makeCtrl(); /** @var GraphQLCtrl $ctrl */
-		$res = $this->_makeExpect400Res(); /** @var HttpRes&MockObject $res */
-		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
-		$logger->expects(self::once())->method('error');
+		$this->_assertReject($this->_makePostReq('"scalar"'), 'Invalid JSON in GraphQL request.', State::MODE_DEVELOPER, true);
+		$had = array_key_exists('DF_GRAPHQL_LOG_ALL', $_SERVER); /** @var bool $had */
+		$prev = $had ? $_SERVER['DF_GRAPHQL_LOG_ALL'] : null;
+		$_SERVER['DF_GRAPHQL_LOG_ALL'] = '1';
+		try {$this->_assertReject($this->_makePostReq('{broken'), 'Invalid JSON in GraphQL request.', State::MODE_PRODUCTION, true);}
+		finally {
+			if ($had) {
+				$_SERVER['DF_GRAPHQL_LOG_ALL'] = $prev;
+			}
+			else {
+				unset($_SERVER['DF_GRAPHQL_LOG_ALL']);
+			}
+		}
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * @test
+	 */
+	#[Test]
+	function t08():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = self::createStub(HttpRes::class); /** @var HttpRes&Stub $res */
+		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$req = $this->_makeGetReq(['query' => '{__typename}', 'variables' => '{"x":"\\u007b\\u007bvar this.getTemplateFilter()\\u007d\\u007d"']); /** @var HttpReq&MockObject $req */
-		$actual = $plugin->aroundDispatch($ctrl, function(IReq $r) use($ctrl) {return $ctrl->dispatch($r);}, $req); /** @var HttpRes $actual */
-		self::assertSame($res, $actual);
+		$caught = false; /** @var bool $caught */
+		try {
+			$plugin->aroundDispatch($ctrl, function():void {throw new RE('Downstream');}, $this->_makePostReq('{}'));
+		}
+		catch (RE $e) {
+			$caught = 'Downstream' === $e->getMessage();
+		}
+		self::assertTrue($caught);
 	}
 
 	/**
@@ -194,55 +223,65 @@ final class FrontControllerInterface extends _P {
 	protected function setUp():void {}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * @used-by self::t01()
+	 * @used-by self::t04()
+	 * @used-by self::t05()
+	 */
+	private function _assertPass(IReq $req):void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$expected = self::createStub(HttpRes::class); /** @var HttpRes&Stub $expected */
+		$res = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $res */
+		$res->expects(self::never())->method('setHttpResponseCode');
+		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+		$logger->expects(self::never())->method('error');
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$actual = $plugin->aroundDispatch($ctrl, function() use($expected):HttpRes {return $expected;}, $req); /** @var HttpRes $actual */
+		self::assertSame($expected, $actual);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::t02()
 	 * @used-by self::t03()
-	 * @used-by self::t04()
 	 * @used-by self::t06()
 	 * @used-by self::t07()
 	 */
-	private function _makeCtrl():GraphQLCtrl {
-		$area = $this->createMock(AreaInterface::class); /** @var AreaInterface&MockObject $area */
-		$areaList = $this->createMock(AreaList::class); /** @var AreaList&MockObject $areaList */
-		$areaList->method('getArea')->willReturn($area);
-		return new GraphQLCtrl(
-			$this->createMock(WebapiRes::class)
-			,$this->createMock(SchemaGeneratorInterface::class)
-			,new Json()
-			,$this->createMock(QueryProcessor::class)
-			,$this->createMock(ExceptionFormatter::class)
-			,$this->createMock(ContextInterface::class)
-			,$this->createMock(HttpRequestProcessor::class)
-			,$this->createMock(QueryFields::class)
-			,$this->createMock(JsonFactory::class)
-			,$this->createMock(HttpRes::class)
-			,$this->createMock(ContextFactoryInterface::class)
-			,$this->createMock(LogData::class)
-			,$this->createMock(LoggerPool::class)
-			,$areaList
-			,$this->createMock(QueryParser::class)
-		);
+	private function _assertReject(IReq $req, string $msg, string $mode = State::MODE_PRODUCTION, bool $expectLog = false):void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpect400Res($msg); /** @var HttpRes&MockObject $res */
+		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
+		$logger->expects($expectLog ? self::once() : self::never())->method('error');
+		$plugin = new Plugin($res, $this->_makeState($mode), $logger); /** @var Plugin $plugin */
+		$called = false; /** @var bool $called */
+		$actual = $plugin->aroundDispatch($ctrl, function() use(&$called, $res):HttpRes {
+			$called = true;
+			return $res;
+		}, $req); /** @var HttpRes $actual */
+		self::assertFalse($called);
+		self::assertSame($res, $actual);
 	}
 
 	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
-	 * @used-by self::t02()
-	 * @used-by self::t03()
-	 * @used-by self::t04()
-	 * @used-by self::t06()
-	 * @used-by self::t07()
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * @used-by self::_assertReject()
 	 * @return HttpRes&MockObject
 	 */
-	private function _makeExpect400Res():HttpRes {
+	private function _makeExpect400Res(string $msg):HttpRes {
 		$res = $this->createMock(HttpRes::class); /** @var HttpRes&MockObject $res */
 		$res->expects(self::once())->method('setHttpResponseCode')->with(400);
 		$res->expects(self::once())->method('setHeader')->with('Content-Type', 'application/json', true);
 		$res->expects(self::once())->method('setNoCacheHeaders');
-		$res->expects(self::once())->method('setBody')->with('{"errors":[{"message":"Invalid JSON in GraphQL request."}]}');
+		$res->expects(self::once())->method('setBody')->with((string)json_encode(['errors' => [['message' => $msg]]]));
 		return $res;
 	}
 
@@ -250,13 +289,13 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
+	 * @used-by self::t05()
 	 * @used-by self::t06()
-	 * @used-by self::t07()
 	 * @param array(string => mixed) $params
-	 * @return HttpReq&MockObject
+	 * @return HttpReq&Stub
 	 */
 	private function _makeGetReq(array $params):HttpReq {
-		$req = $this->createMock(HttpReq::class); /** @var HttpReq&MockObject $req */
+		$req = self::createStub(HttpReq::class); /** @var HttpReq&Stub $req */
 		$req->method('isPost')->willReturn(false);
 		$req->method('isGet')->willReturn(true);
 		$req->method('getContent')->willReturn('');
@@ -265,20 +304,40 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
+	 * @used-by self::t01()
+	 * @return HttpReq&Stub
+	 */
+	private function _makeOtherReq():HttpReq {
+		$req = self::createStub(HttpReq::class); /** @var HttpReq&Stub $req */
+		$req->method('isPost')->willReturn(false);
+		$req->method('isGet')->willReturn(false);
+		return $req;
+	}
+
+	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::t01()
 	 * @used-by self::t02()
 	 * @used-by self::t03()
 	 * @used-by self::t04()
-	 * @used-by self::t05()
-	 * @return HttpReq&MockObject
+	 * @used-by self::t07()
+	 * @used-by self::t08()
+	 * @return HttpReq&Stub
 	 */
-	private function _makeReq(string $body):HttpReq {
-		$req = $this->createMock(HttpReq::class); /** @var HttpReq&MockObject $req */
+	private function _makePostReq(string $body, string $ct = 'application/json; charset=utf-8'):HttpReq {
+		$req = self::createStub(HttpReq::class); /** @var HttpReq&Stub $req */
 		$req->method('isPost')->willReturn(true);
+		$req->method('isGet')->willReturn(false);
 		$req->method('getContent')->willReturn($body);
+		$req->method('getHeader')->willReturn($ct);
 		$req->method('getParams')->willReturn([]);
 		return $req;
 	}
@@ -287,17 +346,13 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
-	 * @used-by self::t01()
-	 * @used-by self::t02()
-	 * @used-by self::t03()
-	 * @used-by self::t04()
-	 * @used-by self::t05()
-	 * @used-by self::t06()
-	 * @used-by self::t07()
-	 * @return State&MockObject
+	 * @used-by self::_assertPass()
+	 * @used-by self::_assertReject()
+	 * @used-by self::t08()
+	 * @return State&Stub
 	 */
 	private function _makeState(string $mode):State {
-		$st = $this->createMock(State::class); /** @var State&MockObject $st */
+		$st = self::createStub(State::class); /** @var State&Stub $st */
 		$st->method('getMode')->willReturn($mode);
 		return $st;
 	}

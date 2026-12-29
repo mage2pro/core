@@ -11,14 +11,15 @@ use Throwable as Th;
  * "Handle client-safe GraphQL 4xx errors without production log storms":
  * https://github.com/mage2pro/core/issues/492
  * @used-by \Df\Framework\Log\Dispatcher::handle()
- * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
- * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::inputs()
+ * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
  */
 final class GraphQL extends _P {
 	/**
 	 * 2026-12-27
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::_p()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::inputs()
 	 * @param array(string => mixed)|null $server [optional]
 	 * @return string[]
 	 */
@@ -36,9 +37,11 @@ final class GraphQL extends _P {
 
 	/**
 	 * 2026-12-27
+	 * 2026-12-29
+	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
+	 * https://github.com/mage2pro/core/issues/501
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
 	 * @param string[] $inputs
@@ -79,7 +82,7 @@ final class GraphQL extends _P {
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
+	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 * @param array(string => mixed)|null $server [optional]
 	 */
@@ -98,7 +101,7 @@ final class GraphQL extends _P {
 	 * https://github.com/mage2pro/core/issues/492
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::handle()
+	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 */
 	static function isProduction(?string $mode = null):bool {
