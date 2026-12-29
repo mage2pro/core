@@ -323,6 +323,97 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @test
+	 */
+	#[Test]
+	function t13():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
+		$seen = []; /** @var array(string => mixed) $seen */
+		$logData = new class($seen) {
+			function __construct(array &$s) {$this->_s = &$s;}
+			function getLogData($req, array $d, $schema, $r):array {
+				$this->_s['getLogData'] = [$req, $d, $schema, $r];
+				return ['httpResponseCode' => 400];
+			}
+			private $_s;
+		};
+		$pool = new class($seen) {
+			function __construct(array &$s) {$this->_s = &$s;}
+			function execute(array $d):void {$this->_s['execute'] = $d;}
+			private $_s;
+		};
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$req = $this->_makePostReq('{broken'); /** @var HttpReq&Stub $req */
+		$actual = Plugin::withTelemetry($logData, $pool, function() use($plugin, $ctrl, $res, $req):HttpRes {
+			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $req);
+		}); /** @var HttpRes $actual */
+		self::assertSame($res, $actual);
+		self::assertSame([$req, [], null, $res], $seen['getLogData']);
+		self::assertSame(['httpResponseCode' => 400], $seen['execute']);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @test
+	 */
+	#[Test]
+	function t14():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
+		$dataHit = false; /** @var bool $dataHit */
+		$brokenData = new class($dataHit) {
+			function __construct(bool &$h) {$this->_h = &$h;}
+			function getLogData($req, array $d, $schema, $r):array {$this->_h = true; throw new \Error('X-Magento-Cache_Id typo');}
+			private $_h;
+		};
+		$okPool = new class {
+			function execute(array $d):void {}
+		};
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$actual = Plugin::withTelemetry($brokenData, $okPool, function() use($plugin, $ctrl, $res):HttpRes {
+			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		}); /** @var HttpRes $actual */
+		self::assertSame($res, $actual);
+		self::assertTrue($dataHit);
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @test
+	 */
+	#[Test]
+	function t15():void {
+		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
+		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
+		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
+		$poolHit = false; /** @var bool $poolHit */
+		$okData = new class {
+			function getLogData($req, array $d, $schema, $r):array {return ['httpResponseCode' => 400];}
+		};
+		$brokenPool = new class($poolHit) {
+			function __construct(bool &$h) {$this->_h = &$h;}
+			function execute(array $d):void {$this->_h = true; throw new RE('LoggerPool down');}
+			private $_h;
+		};
+		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
+		$actual = Plugin::withTelemetry($okData, $brokenPool, function() use($plugin, $ctrl, $res):HttpRes {
+			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		}); /** @var HttpRes $actual */
+		self::assertSame($res, $actual);
+		self::assertTrue($poolHit);
+	}
+
+	/**
 	 * 2026-12-27
 	 * "Handle client-safe GraphQL 4xx errors without production log storms":
 	 * https://github.com/mage2pro/core/issues/492
@@ -403,6 +494,10 @@ final class FrontControllerInterface extends _P {
 		$res->expects(self::once())->method('setHeader')->with('Content-Type', 'application/json', true);
 		$res->expects(self::once())->method('setNoCacheHeaders');
 		$res->expects(self::once())->method('setBody')->with((string)json_encode(['errors' => [['message' => $msg]]]));
+		# 2026-12-29
+		# "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+		# https://github.com/mage2pro/core/issues/509
+		$res->expects(self::never())->method('clearHeaders');
 		return $res;
 	}
 

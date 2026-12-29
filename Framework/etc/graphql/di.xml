@@ -21,11 +21,23 @@ https://github.com/mage2pro/core/issues/507 -->
 <!-- 2026-12-27
 "Handle client-safe GraphQL 4xx errors without production log storms":
 https://github.com/mage2pro/core/issues/492 -->
+<!-- 2026-12-29
+"Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+https://github.com/mage2pro/core/issues/509 -->
 	<type name='Magento\Framework\App\FrontControllerInterface'>
 		<plugin
 			name='Df\Framework\Plugin\App\FrontControllerInterface'
-			sortOrder='-100'
+			sortOrder='1000'
 			type='Df\Framework\Plugin\App\FrontControllerInterface'
+		/>
+	</type>
+<!-- 2026-12-29
+"Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+https://github.com/mage2pro/core/issues/509 -->
+	<type name='Magento\GraphQl\Controller\HttpRequestValidator\HttpVerbValidator'>
+		<plugin
+			name='Df\Framework\Plugin\GraphQl\HttpVerbValidator'
+			type='Df\Framework\Plugin\GraphQl\HttpVerbValidator'
 		/>
 	</type>
 </config>

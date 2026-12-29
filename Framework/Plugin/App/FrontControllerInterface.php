@@ -34,6 +34,9 @@ final class FrontControllerInterface {
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t11()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t12()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t13()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t14()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t15()
 	 * @used-by Framework/etc/graphql/di.xml
 	 */
 	function __construct(HttpRes $res, State $state, IL $logger, ?EnvelopeValidator $validator = null) {
@@ -55,6 +58,9 @@ final class FrontControllerInterface {
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t11()
 	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t12()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t13()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t14()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t15()
 	 * @used-by Framework/etc/graphql/di.xml
 	 */
 	function aroundDispatch(Sb $sb, \Closure $f, IReq $req):IRes {
@@ -96,6 +102,34 @@ final class FrontControllerInterface {
 
 	/**
 	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * 1) Error prevented: `setup:di:compile` missing-type errors on Magento 2.3–2.4.2 (where `LogData`/`LoggerPool`
+	 *    do not exist) and uncaught `\Error` from Magento 2.4-develop `LogData::gatherResponseInformation()`
+	 *    (`X-Magento-Cache_Id` typo at `app/code/Magento/GraphQl/Helper/Query/Logger/LogData.php:123`)
+	 *    or third-party `LoggerPool` failures escalating `4xx` responses to `500`.
+	 * 2) Resolves `LogData` and `LoggerPool` via runtime `class_exists()` + `df_o()` inside `df_try()`.
+	 * @used-by self::reject()
+	 */
+	private function notifyTelemetry(HttpReq $req):void {df_try(function() use($req):void {
+		if (null !== self::$_telemetry) {
+			[$logData, $pool] = self::$_telemetry;
+		}
+		elseif (class_exists(self::LOG_DATA_CLASS) && class_exists(self::LOGGER_POOL_CLASS)) {
+			$logData = df_o(self::LOG_DATA_CLASS);
+			$pool = df_o(self::LOGGER_POOL_CLASS);
+		}
+		else {
+			[$logData, $pool] = [null, null];
+		}
+		if (null !== $logData && null !== $pool) {
+			$data = $logData->getLogData($req, [], null, $this->_res);
+			$pool->execute(is_array($data) ? $data : []);
+		}
+	});}
+
+	/**
+	 * 2026-12-29
 	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
 	 * https://github.com/mage2pro/core/issues/501
 	 * 2026-12-29
@@ -121,7 +155,29 @@ final class FrontControllerInterface {
 		$this->_res->setHeader('Content-Type', 'application/json', true);
 		$this->_res->setNoCacheHeaders();
 		$this->_res->setBody((string)json_encode(['errors' => [['message' => $err]]]));
+		# 2026-12-29
+		# "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+		# https://github.com/mage2pro/core/issues/509
+		$this->notifyTelemetry($req);
 		return $this->_res;
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t13()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t14()
+	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t15()
+	 * @param object $logData
+	 * @param object $pool
+	 * @return mixed
+	 */
+	static function withTelemetry($logData, $pool, \Closure $fn) {
+		$prev = self::$_telemetry; /** @var array|null $prev */
+		self::$_telemetry = [$logData, $pool];
+		try {return $fn();}
+		finally {self::$_telemetry = $prev;}
 	}
 
 	/**
@@ -163,4 +219,30 @@ final class FrontControllerInterface {
 	 * @var EnvelopeValidator
 	 */
 	private $_validator;
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @used-by self::notifyTelemetry()
+	 * @used-by self::withTelemetry()
+	 * @var array|null
+	 */
+	private static $_telemetry;
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @used-by self::notifyTelemetry()
+	 */
+	private const LOG_DATA_CLASS = 'Magento\GraphQl\Helper\Query\Logger\LogData';
+
+	/**
+	 * 2026-12-29
+	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
+	 * https://github.com/mage2pro/core/issues/509
+	 * @used-by self::notifyTelemetry()
+	 */
+	private const LOGGER_POOL_CLASS = 'Magento\GraphQl\Model\Query\Logger\LoggerPool';
 }
