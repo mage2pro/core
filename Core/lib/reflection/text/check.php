@@ -8,11 +8,13 @@ use ReflectionClass as RC;
  * Намеренно не объединяем строки в единное выражение, чтобы собака @ не подавляла сбои первой строки.
  * Такие сбои могут произойти при синтаксических ошибках в проверяемом классе
  * (похоже, getInstanceType как-то загружает код класса).
+ * 2026-12-29
+ * "Use native instanceof in Df\Framework\Log\Record::__construct() without ObjectManager lookup":
+ * https://github.com/mage2pro/core/issues/500
  * @used-by df_assert_class_exists()
  * @used-by df_catalog_locator_exists()
  * @used-by df_con_hier_suf()
  * @used-by Df\Core\R\ConT::generic()
- * @used-by Df\Framework\Log\Record::__construct()
  * @used-by Df\Payment\W\F::c()
  * @used-by Df\Variable\Model\Config\Structure\Dom
  */

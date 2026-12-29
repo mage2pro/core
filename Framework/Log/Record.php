@@ -14,13 +14,16 @@ final class Record {
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t04()
 	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
+	 * @used-by \Df\Framework\Test\Log\Record::t03()
 	 * @param MR|array(string => mixed) $d
 	 */
 	function __construct($d) {
-		# 2026-12-27
-		# "Handle client-safe GraphQL 4xx errors without production log storms":
-		# https://github.com/mage2pro/core/issues/492
-		if (!is_array($d) && df_class_exists(MR::class) && $d instanceof MR) {
+		# 2026-12-29
+		# "Use native instanceof in Df\Framework\Log\Record::__construct() without ObjectManager lookup":
+		# https://github.com/mage2pro/core/issues/500
+		if ($d instanceof MR) {
 			$this->_source = $d;
 			$d = $d->toArray();
 		}
@@ -31,6 +34,8 @@ final class Record {
 	 * 2024-02-11
 	 * @used-by self::source()
 	 * @used-by \Df\Framework\Log\Handler\Info::_p()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 */
 	function a():array {return $this->_d->a();}
 
@@ -41,6 +46,9 @@ final class Record {
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
 	 * @used-by \Df\Framework\Log\Handler\GraphQL::shouldSuppress()
 	 * @used-by \Df\Framework\Log\Handler\NoSuchEntity::_p()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
+	 * @used-by \Df\Framework\Test\Log\Record::t03()
 	 * @param string|null $e [optional]
 	 * @return E|null|bool
 	 */
@@ -86,6 +94,8 @@ final class Record {
 	/**
 	 * 2023-08-01
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 */
 	function extra():array {return $this->d('extra');}
 
@@ -95,6 +105,8 @@ final class Record {
 	 * @used-by \Df\Framework\Log\Handler\BrokenReference::_p()
 	 * @used-by \Df\Framework\Log\Handler\Info::_p()
 	 * @used-by \Df\Framework\Log\Latest\Record::id()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 */
 	function level():int {return $this->d('level');}
 
@@ -110,6 +122,8 @@ final class Record {
 	 * @used-by \Df\Framework\Log\Handler\Maintenance::_p()
 	 * @used-by \Df\Framework\Log\Handler\PayPal::_p()
 	 * @used-by \Df\Framework\Log\Latest\Record::id()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 * @param string|string[]|null $s [optional]
 	 * @return string|bool
 	 */
@@ -121,6 +135,8 @@ final class Record {
 	/**
 	 * 2026-01-28
 	 * @used-by \Df\Framework\Log\Handler\Info::_p()
+	 * @used-by \Df\Framework\Test\Log\Record::t01()
+	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 * @return MR|array(string => mixed)
 	 */
 	function source() {return $this->_source ?: $this->a();}
