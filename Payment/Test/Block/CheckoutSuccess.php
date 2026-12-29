@@ -17,6 +17,7 @@ use Magento\Sales\Model\Order\Payment as OP;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
+use ReflectionClass as RC;
 /**
  * 2026-12-29
  * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
@@ -67,6 +68,14 @@ final class CheckoutSuccess extends _P {
 		self::assertSame('<div class="df-checkout-success">OK</div>', $this->render());
 		self::assertSame($m, $info->getMethod());
 	}
+	/**
+	 * 2026-12-29
+	 * "Remove final modifier from Df\Payment\Block\CheckoutSuccess for Magento 2 DI Interceptor generation":
+	 * https://github.com/mage2pro/core/issues/510
+	 * @test
+	 */
+	#[Test]
+	function t03():void {self::assertFalse((new RC(CS::class))->isFinal());}
 	/**
 	 * 2026-12-29
 	 * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":

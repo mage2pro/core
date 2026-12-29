@@ -9,9 +9,13 @@ use Magento\Sales\Model\Order\Payment as OP;
  * 2026-12-29
  * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
  * https://github.com/mage2pro/core/issues/502
+ * 2026-12-29
+ * "Remove final modifier from Df\Payment\Block\CheckoutSuccess for Magento 2 DI Interceptor generation":
+ * https://github.com/mage2pro/core/issues/510
+ * @final Unable to use the PHP «final» keyword because of the M2 code generation.
  * @used-by Payment/view/frontend/layout/checkout_onepage_success.xml
  */
-final class CheckoutSuccess extends _P {
+class CheckoutSuccess extends _P {
 	/**
 	 * 2026-12-29
 	 * "Decouple checkout_onepage_success dispatch from Df\Payment\Block\Info and restore strict :M types":
