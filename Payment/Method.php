@@ -1085,10 +1085,14 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	 * https://github.com/magento/magento2/blob/6ce74b2/app/code/Magento/Payment/Model/MethodInterface.php#L34-L40
 	 * @see \Magento\Payment\Model\Method\AbstractMethod::getTitle()
 	 * https://github.com/magento/magento2/blob/6ce74b2/app/code/Magento/Payment/Model/Method/AbstractMethod.php#L732-L740
+	 * @used-by \Magento\Payment\Model\PaymentMethodList::getList()
 	 */
 	final function getTitle():string {return dfc($this, function() {return
 		df_is_backend() ? $this->titleB() : $this->titleF()
-	;});}
+	# 2026-12-29
+	# "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	# https://github.com/mage2pro/core/issues/504
+	;}, [$this->_ii]);}
 
 	/**
 	 * 2016-03-06
@@ -1587,7 +1591,7 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 		 * 2026-12-28
 		 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
 		 * https://github.com/mage2pro/core/issues/494
-		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.4):
+		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.3.9):
 		 * 1) @see \Magento\Payment\Model\Info::getMethodInstance() calls `$instance->setInfoInstance($this)`
 		 *    (app/code/Magento/Payment/Model/Info.php#L98-L118) on every payment info object.
 		 * 2) @see \Magento\Sales\Model\Order\Payment::getOrder() (app/code/Magento/Sales/Model/Order/Payment.php#L220-L227)
@@ -1610,7 +1614,7 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 		 * 2026-12-28
 		 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
 		 * https://github.com/mage2pro/core/issues/494
-		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.4):
+		 * «Call to a member function getStoreId() on null» (Magento 2.4-develop, PHP 8.3.9):
 		 * 1) @see \Magento\Quote\Model\Quote\Payment::getQuote() (app/code/Magento/Quote/Model/Quote/Payment.php#L153-L156)
 		 *    returns `$_quote` without lazy DB loading, so it is `null` before `setQuote()` is called
 		 *    outside @see self::isAvailable() (issues #84 and #85).
@@ -1878,6 +1882,14 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	protected function convertException(Th $th):Th {return $th;}
 
 	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @used-by \Dfe\Moip\Method::titleF()
+	 */
+	final protected function hasInfoInstance():bool {return null !== $this->_ii;}
+
+	/**
 	 * 2016-03-06
 	 * 2022-11-28 A call with mutliple arguments: @see \Dfe\Vantiv\Method::card()
 	 * @used-by \Dfe\GingerPaymentsBase\Method::bank()
@@ -1997,6 +2009,8 @@ abstract class Method implements ICached, INonInterceptable, MethodInterface {
 	/**
 	 * 2016-02-12
 	 * @used-by self::getInfoInstance()
+	 * @used-by self::getTitle()
+	 * @used-by self::hasInfoInstance()
 	 * @used-by self::setInfoInstance()
 	 * @var II|I|OP|QP
 	 */

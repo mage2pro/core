@@ -4,6 +4,12 @@ namespace Df\Payment\Test;
 use Closure as Cl;
 use Df\Core\TestCase as _P;
 use Df\Payment\Method as M;
+use Magento\Framework\App\Area; # 2026-12-29 https://github.com/mage2pro/core/issues/504
+use Magento\Framework\App\ObjectManager as OM; # 2026-12-29 https://github.com/mage2pro/core/issues/504
+use Magento\Framework\App\Request\Http as RequestHttp; # 2026-12-29 https://github.com/mage2pro/core/issues/504
+use Magento\Framework\App\RequestInterface as IRequest; # 2026-12-29 https://github.com/mage2pro/core/issues/504
+use Magento\Framework\App\State; # 2026-12-29 https://github.com/mage2pro/core/issues/504
+use Magento\Framework\ObjectManagerInterface as IOM; # 2026-12-29 https://github.com/mage2pro/core/issues/504
 use Magento\Payment\Model\InfoInterface as II;
 use Magento\Quote\Model\Quote as Q;
 use Magento\Quote\Model\Quote\Payment as QP;
@@ -179,6 +185,51 @@ final class Method extends _P {
 	}
 
 	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @test
+	 */
+	#[Test]
+	function t08():void {
+		$m = $this->newMethod();
+		$has = Cl::bind(function(M $m):bool {return $m->hasInfoInstance();}, null, M::class);
+		self::assertFalse($has($m));
+		$m->setInfoInstance(self::createStub(II::class));
+		self::assertTrue($has($m));
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @test
+	 */
+	#[Test]
+	function t09():void {
+		$this->bindFrontendOm();
+		$m = Cl::bind(function():M {return new class extends M {
+			/**
+			 * 2026-12-29 https://github.com/mage2pro/core/issues/504
+			 * @override
+			 * @see M::amountLimits()
+			 * @used-by M::isAvailable()
+			 */
+			protected function amountLimits() {return null;}
+			/**
+			 * 2026-12-29 https://github.com/mage2pro/core/issues/504
+			 * @override
+			 * @see M::titleF()
+			 * @used-by M::getTitle()
+			 */
+			protected function titleF():string {return $this->hasInfoInstance() ? 'Boleto' : 'Generic';}
+		};}, null, M::class)();
+		self::assertSame('Generic', $m->getTitle());
+		$m->setInfoInstance(self::createStub(II::class));
+		self::assertSame('Boleto', $m->getTitle());
+	}
+
+	/**
 	 * 2026-12-27
 	 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
 	 * https://github.com/mage2pro/core/issues/494
@@ -187,6 +238,47 @@ final class Method extends _P {
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
+
+	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @override
+	 * @see \PHPUnit\Framework\TestCase::tearDown()
+	 * @used-by \PHPUnit\Framework\TestCase::runBare()
+	 */
+	protected function tearDown():void {
+		if ($this->_omBound) {
+			df_ram()->reset();
+			if (null !== $this->_prevOm) {
+				OM::setInstance($this->_prevOm);
+			}
+			else {
+				Cl::bind(function():void {OM::$_instance = null;}, null, OM::class)();
+			}
+			$this->_omBound = false;
+			$this->_prevOm = null;
+		}
+	}
+
+	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @used-by self::t09()
+	 */
+	private function bindFrontendOm():void {
+		$this->_prevOm = Cl::bind(function() {return OM::$_instance;}, null, OM::class)();
+		$this->_omBound = true;
+		$st = self::createStub(State::class); /** @var State&Stub $st */
+		$st->method('getAreaCode')->willReturn(Area::AREA_FRONTEND);
+		$req = self::createStub(RequestHttp::class); /** @var RequestHttp&Stub $req */
+		$req->method('isXmlHttpRequest')->willReturn(false);
+		$om = self::createStub(IOM::class); /** @var IOM&Stub $om */
+		$om->method('get')->willReturnMap([[State::class, $st], [IRequest::class, $req]]);
+		OM::setInstance($om);
+		df_ram()->reset();
+	}
 
 	/**
 	 * 2026-12-27
@@ -202,6 +294,7 @@ final class Method extends _P {
 	 * @used-by self::t05()
 	 * @used-by self::t06()
 	 * @used-by self::t07()
+	 * @used-by self::t08()
 	 */
 	private function newMethod():M {return Cl::bind(function():M {return new class extends M {
 		/**
@@ -216,6 +309,26 @@ final class Method extends _P {
 	};}, null, M::class)();}
 
 	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @used-by self::bindFrontendOm()
+	 * @used-by self::tearDown()
+	 * @var bool
+	 */
+	private $_omBound = false;
+
+	/**
+	 * 2026-12-29
+	 * "Scope Df\Payment\Method::getTitle() to bound info instance via hasInfoInstance()":
+	 * https://github.com/mage2pro/core/issues/504
+	 * @used-by self::bindFrontendOm()
+	 * @used-by self::tearDown()
+	 * @var IOM|null
+	 */
+	private $_prevOm;
+
+	/**
 	 * 2026-12-27
 	 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
 	 * https://github.com/mage2pro/core/issues/494
@@ -226,9 +339,14 @@ final class Method extends _P {
 	static function setUpBeforeClass():void {
 		class_exists(M::class);
 		class_exists(O::class);
+		class_exists(OM::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
 		class_exists(OP::class);
 		class_exists(Q::class);
 		class_exists(QP::class);
+		class_exists(RequestHttp::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
+		class_exists(State::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
 		interface_exists(II::class);
+		interface_exists(IOM::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
+		interface_exists(IRequest::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
 	}
 }
