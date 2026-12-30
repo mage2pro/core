@@ -18,6 +18,8 @@
  * @used-by CanadaSatellite\Core\Plugin\Mageplaza\Blog\Helper\Data::afterGetBlogUrl() (canadasatellite.ca, https://github.com/canadasatellite-ca/site/issues/43)
  * @used-by Df\Cron\Model\LoggerHandler::p()
  * @used-by Df\Framework\Config\Dom\L::validate()
+ * @used-by Df\Qa\Test\Trace\Formatter::t01()
+ * @used-by Df\Qa\Test\Trace\Formatter::t02()
  * @used-by Df\Sentry\Trace::get_frame_context()
  * @used-by Df\Xml\G::k()
  * @used-by Dfe\CurrencyFormat\Plugin\Catalog\Controller\Adminhtml\Product\Initialization\Helper\AttributeFilter::parse()

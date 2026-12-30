@@ -62,10 +62,13 @@ final class Formatter extends _P {
 			,['file' => 'vendor/magento/zendframework1/library/Zend/Db.php', 'function' => 'connect', 'line' => 15]
 			,['file' => '', 'function' => 'noFileFunc', 'line' => 7]
 		]));
-		self::assertTrue(false !== strpos($out, 'runBase'));
-		self::assertTrue(false !== strpos($out, 'vendor/magento/magento2-base/index.php:42'));
-		self::assertTrue(false !== strpos($out, 'vendor/magento/zendframework1/library/Zend/Db.php:15'));
-		self::assertTrue(false !== strpos($out, "3\tnoFileFunc\n\t7"));
+		# 2026-12-30
+		# "Reuse df_contains() and df_starts_with() in Qa Trace Formatter test":
+		# https://github.com/mage2pro/core/issues/515
+		self::assertTrue(df_contains($out, 'runBase'));
+		self::assertTrue(df_contains($out, 'vendor/magento/magento2-base/index.php:42'));
+		self::assertTrue(df_contains($out, 'vendor/magento/zendframework1/library/Zend/Db.php:15'));
+		self::assertTrue(df_contains($out, "3\tnoFileFunc\n\t7"));
 		self::assertSame([], $this->_written);
 	}
 
@@ -85,9 +88,11 @@ final class Formatter extends _P {
 		# 2026-12-30
 		# "Replace stringified class names with ::class in Payment and Qa tests":
 		# https://github.com/mage2pro/core/issues/514
-		self::assertTrue(false !== strpos($out, Frame::class));
+		# "Reuse df_contains() and df_starts_with() in Qa Trace Formatter test":
+		# https://github.com/mage2pro/core/issues/515
+		self::assertTrue(df_contains($out, Frame::class));
 		self::assertNotEmpty($this->_written);
-		self::assertTrue(0 === strpos($this->_written[0][0], 'var/log/mage2.pro/'));
+		self::assertTrue(df_starts_with($this->_written[0][0], 'var/log/mage2.pro/'));
 	}
 
 	/**
