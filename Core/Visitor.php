@@ -87,7 +87,16 @@ final class Visitor {
 	 * `http://geoip.mage2.pro/json/5.9.188.84`:
 	 * https://github.com/mage2pro/core/issues/93#issuecomment-575509642
 	 * It is enough for us here.
-	 * 2) @see https://github.com/mage2pro/core/blob/5.6.6/Checkout/view/frontend/web/data.js#L93-L98
+	 * 2) @see \Df\Checkout\data::geo()
+	 * 2026-12-31
+	 * 3) The `fiorix/freegeoip` image (https://df.tips/t/930) no longer answers the bare `/json/` URL,
+	 * so https://github.com/mage2pro/core/issues/93 stayed reproducible.
+	 * The proposed fix is to replace the image with `tianon/geoip`
+	 * (https://hub.docker.com/r/tianon/geoip),
+	 * a maintained freegeoip-compatible server that serves the visitor's own IP at the bare URL:
+	 * `docker run --detach --name geoip --restart=always -p 4589:80 tianon/geoip`.
+	 * The explicit-IP URL (`http://geoip.mage2.pro/json/5.9.188.84`) keeps working with the new image,
+	 * so the request below stays unchanged.
 	 * @used-by self::city()
 	 * @used-by self::countryName()
 	 * @used-by self::iso2()
