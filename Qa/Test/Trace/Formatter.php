@@ -5,6 +5,10 @@ use Closure as Cl;
 use Df\Core\TestCase as _P;
 use Df\Qa\Trace as T;
 use Df\Qa\Trace\Formatter as F;
+# 2026-12-30
+# "Replace stringified class names with ::class in Payment and Qa tests":
+# https://github.com/mage2pro/core/issues/514
+use Df\Qa\Trace\Frame;
 use Df\Sentry\Client as Sentry;
 use Magento\Framework\App\Filesystem\DirectoryList as DL;
 use Magento\Framework\App\ObjectManager as OM;
@@ -78,7 +82,10 @@ final class Formatter extends _P {
 	function t02():void {
 		$out = F::p(new T([['class' => ['bad'], 'file' => 'a.php', 'function' => 'boom', 'line' => 1]]));
 		self::assertTrue('' !== $out);
-		self::assertTrue(false !== strpos($out, 'Df\\Qa\\Trace\\Frame'));
+		# 2026-12-30
+		# "Replace stringified class names with ::class in Payment and Qa tests":
+		# https://github.com/mage2pro/core/issues/514
+		self::assertTrue(false !== strpos($out, Frame::class));
 		self::assertNotEmpty($this->_written);
 		self::assertTrue(0 === strpos($this->_written[0][0], 'var/log/mage2.pro/'));
 	}

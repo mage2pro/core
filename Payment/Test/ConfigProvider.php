@@ -5,6 +5,11 @@ use Closure as Cl;
 use Df\Core\TestCase as _P;
 use Df\Payment\ConfigProvider as CP;
 use Df\StripeClone\ConfigProvider as SCP;
+# 2026-12-30
+# "Replace stringified class names with ::class in Payment and Qa tests":
+# https://github.com/mage2pro/core/issues/514
+use Dfe\CheckoutCom\ConfigProvider as CC;
+use Dfe\Dragonpay\ConfigProvider as DP;
 use Magento\Framework\ObjectManager\Config\Config as Cfg;
 use Magento\Framework\ObjectManager\Factory\Dynamic\Developer as Dev;
 use Magento\Framework\ObjectManager\ObjectManager as OM;
@@ -66,8 +71,11 @@ final class ConfigProvider extends _P {
 	#[Test]
 	function t03():void {
 		$om = self::om();
-		$dp = $om->create('Dfe\\Dragonpay\\ConfigProvider'); /** @var CP $dp */
-		$cc = $om->create('Dfe\\CheckoutCom\\ConfigProvider'); /** @var SCP $cc */
+		# 2026-12-30
+		# "Replace stringified class names with ::class in Payment and Qa tests":
+		# https://github.com/mage2pro/core/issues/514
+		$dp = $om->create(DP::class); /** @var CP $dp */
+		$cc = $om->create(CC::class); /** @var SCP $cc */
 		self::assertSame('Dfe\\Dragonpay', self::mc($dp));
 		self::assertSame('Dfe\\CheckoutCom', self::mc($cc));
 	}
@@ -119,9 +127,12 @@ final class ConfigProvider extends _P {
 	 */
 	private static function om():OM {
 		$cfg = new Cfg;
+		# 2026-12-30
+		# "Replace stringified class names with ::class in Payment and Qa tests":
+		# https://github.com/mage2pro/core/issues/514
 		$cfg->extend([
-			'Dfe\\CheckoutCom\\ConfigProvider' => ['arguments' => ['module' => 'Dfe_CheckoutCom'], 'type' => SCP::class]
-			,'Dfe\\Dragonpay\\ConfigProvider' => ['arguments' => ['module' => 'Dfe_Dragonpay'], 'type' => CP::class]
+			CC::class => ['arguments' => ['module' => 'Dfe_CheckoutCom'], 'type' => SCP::class]
+			,DP::class => ['arguments' => ['module' => 'Dfe_Dragonpay'], 'type' => CP::class]
 		]);
 		return new OM(new Dev($cfg), $cfg);
 	}
