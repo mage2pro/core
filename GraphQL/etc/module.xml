@@ -1,0 +1,15 @@
+<?xml version='1.0'?>
+<config
+	xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:noNamespaceSchemaLocation='urn:magento:framework:Module/etc/module.xsd'
+>
+	<module name='Df_GraphQL' setup_version='1.0.0'>
+		<sequence>
+<!-- 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+https://github.com/mage2pro/core/issues/512
+Do not declare `<module name='Magento_GraphQl'/>` here because `Magento_GraphQl`
+can be absent in older Magento 2.0–2.2 installations or stores without GraphQL. -->
+			<module name='Df_Core'/>
+		</sequence>
+	</module>
+</config>

@@ -1,9 +1,9 @@
 <?php
-# 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
-namespace Df\Framework\Test\Plugin\App;
+# 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+namespace Df\GraphQL\Test\Plugin\Framework\App;
 use Df\Core\TestCase as _P;
-use Df\Framework\Log\Handler\GraphQL as GraphQLH;
-use Df\Framework\Plugin\App\FrontControllerInterface as Plugin;
+use Df\GraphQL\Log\Handler as GraphQLH;
+use Df\GraphQL\Plugin\Framework\App\FrontControllerInterface as Plugin;
 use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\FrontControllerInterface as IFront;
 use Magento\Framework\App\Request\Http as HttpReq;
@@ -16,21 +16,13 @@ use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LoggerInterface as IL;
 use RuntimeException as RE;
 /**
- * 2026-12-27
- * "Handle client-safe GraphQL 4xx errors without production log storms":
- * https://github.com/mage2pro/core/issues/492
- * 2026-12-29
- * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
- * https://github.com/mage2pro/core/issues/501
+ * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+ * https://github.com/mage2pro/core/issues/512
  */
 final class FrontControllerInterface extends _P {
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -41,9 +33,6 @@ final class FrontControllerInterface extends _P {
 			,'{"0":"a"}'
 			,'{"query":"{__typename}","variables":{},"operationName":null}'
 			,'{"query":"{__typename}","variables":{"0":"a"}}'
-			# 2026-12-29
-			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-			# https://github.com/mage2pro/core/issues/507
 			,'{"query":"{__typename}","variables":[]}'
 			,'{"query":"{__typename}","variables":null,"extensions":[]}'
 		]; /** @var string[] $bodies */
@@ -55,12 +44,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -72,9 +57,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -84,9 +68,6 @@ final class FrontControllerInterface extends _P {
 			,['{"query":"{__typename}","variables":"scalar"}', 'GraphQL "variables" must be a JSON object.']
 			,['{"query":"{__typename}","variables":[1,2]}', 'GraphQL "variables" must be a JSON object.']
 			,['{"query":"{__typename}","operationName":123}', 'GraphQL "operationName" must be a string.']
-			# 2026-12-29
-			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-			# https://github.com/mage2pro/core/issues/507
 			,['{"query":"{__typename}","extensions":[1,2]}', 'GraphQL "extensions" must be a JSON object.']
 		]; /** @var array(array(string)) $cases */
 		foreach ($cases as $c) {/** @var string[] $c */
@@ -95,30 +76,22 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t04():void {
-		# 2026-12-29
-		# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-		# https://github.com/mage2pro/core/issues/507
 		$this->_assertPass($this->_makePostReq('{broken', 'multipart/form-data; boundary=abc'));
 		$this->_assertPass($this->_makePostReq(str_repeat('x', 1048577), 'multipart/form-data; boundary=abc'));
 		$this->_assertReject($this->_makePostReq('{"query":"{__typename}"}', 'text/plain'), 'Request content type must be application/json', ['code' => 415]);
 		$this->_assertReject($this->_makePostReq('"scalar"', ''), 'Request content type must be application/json', ['code' => 415]);
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		$this->_assertReject($this->_makePostReq('{' . str_repeat(' ', 1048576), 'application/json'), 'Request body is too large.', ['code' => 413]);
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -126,9 +99,6 @@ final class FrontControllerInterface extends _P {
 		$valid = [
 			['query' => '{__typename}']
 			,['query' => '{__typename}', 'variables' => null]
-			# 2026-12-29
-			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-			# https://github.com/mage2pro/core/issues/507
 			,['query' => '{__typename}', 'variables' => '']
 			,['query' => '{__typename}', 'variables' => 'null']
 			,['query' => '{__typename}', 'variables' => '{}']
@@ -143,17 +113,13 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t06():void {
 		$cases = [
-			# 2026-12-29
-			# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-			# https://github.com/mage2pro/core/issues/507
 			[['query' => '{__typename}', 'variables' => '{broken'], 'Invalid JSON in GraphQL request.']
 			,[['query' => '{__typename}', 'variables' => '"scalar"'], 'GraphQL "variables" must be a JSON object.']
 			,[['query' => '{__typename}', 'variables' => '[1,2]'], 'GraphQL "variables" must be a JSON object.']
@@ -169,35 +135,29 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t07():void {
-		# 2026-12-29
-		# "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-		# https://github.com/mage2pro/core/issues/507
 		$this->_assertReject($this->_makePostReq('"scalar"'), 'Invalid JSON in GraphQL request.', ['log' => true, 'mode' => State::MODE_DEVELOPER]);
-		$had = array_key_exists('DF_GRAPHQL_LOG_ALL', $_SERVER); /** @var bool $had */
-		$prev = $had ? $_SERVER['DF_GRAPHQL_LOG_ALL'] : null;
+		$prev = dfa($_SERVER, 'DF_GRAPHQL_LOG_ALL');
 		$_SERVER['DF_GRAPHQL_LOG_ALL'] = '1';
 		try {$this->_assertReject($this->_makePostReq('{broken'), 'Invalid JSON in GraphQL request.', ['log' => true]);}
 		finally {
-			if ($had) {
-				$_SERVER['DF_GRAPHQL_LOG_ALL'] = $prev;
+			if (null === $prev) {
+				unset($_SERVER['DF_GRAPHQL_LOG_ALL']);
 			}
 			else {
-				unset($_SERVER['DF_GRAPHQL_LOG_ALL']);
+				$_SERVER['DF_GRAPHQL_LOG_ALL'] = $prev;
 			}
 		}
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -217,9 +177,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -232,16 +191,17 @@ final class FrontControllerInterface extends _P {
 			$captured = ['ctx' => $ctx, 'msg' => $m];
 		});
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{{var this.getTemplateFilter()}}'));
+		$this->_withNullSinks(function() use($plugin, $ctrl, $res):void {
+			$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{{var this.getTemplateFilter()}}'));
+		});
 		self::assertSame('Invalid JSON in GraphQL request.', $captured['msg']);
 		self::assertSame(400, $captured['ctx']['code']);
 		self::assertLessThanOrEqual(512, strlen((string)json_encode($captured['ctx'])));
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -252,16 +212,18 @@ final class FrontControllerInterface extends _P {
 		$logger->expects(self::never())->method('error');
 		$store = []; /** @var array(string => string) $store */
 		$cache = self::createStub(ICache::class); /** @var ICache&Stub $cache */
-		$cache->method('load')->willReturnCallback(function(string $k) use(&$store) {return array_key_exists($k, $store) ? $store[$k] : false;});
+		$cache->method('load')->willReturnCallback(function(string $k) use(&$store) {return dfa($store, $k, false);});
 		$cache->method('save')->willReturnCallback(function(string $v, string $k) use(&$store):bool {$store[$k] = $v; return true;});
 		$lines = []; /** @var string[] $lines */
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = GraphQLH::withInfoSink($cache, function(string $l) use(&$lines):void {$lines[] = $l;}, function() use($plugin, $ctrl, $res):HttpRes {
-			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		$actual = Plugin::withTelemetry(null, null, function() use($cache, &$lines, $plugin, $ctrl, $res):HttpRes {
+			return GraphQLH::withInfoSink($cache, function(string $l) use(&$lines):void {$lines[] = $l;}, function() use($plugin, $ctrl, $res):HttpRes {
+				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			});
 		}); /** @var HttpRes $actual */
 		self::assertSame($res, $actual);
 		self::assertCount(1, $lines);
-		self::assertFalse(strpos($lines[0], "\n"));
+		self::assertFalse(df_contains($lines[0], "\n"));
 		$payload = json_decode((string)substr($lines[0], 21), true); /** @var array(string => mixed)|null $payload */
 		self::assertTrue(is_array($payload));
 		self::assertSame(400, $payload['code']);
@@ -269,16 +231,15 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t11():void {
 		$prev = [
-			'DF_GRAPHQL_DEBUG_TOKEN' => array_key_exists('DF_GRAPHQL_DEBUG_TOKEN', $_SERVER) ? $_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] : null
-			,'HTTP_X_DF_GRAPHQL_DEBUG' => array_key_exists('HTTP_X_DF_GRAPHQL_DEBUG', $_SERVER) ? $_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] : null
+			'DF_GRAPHQL_DEBUG_TOKEN' => dfa($_SERVER, 'DF_GRAPHQL_DEBUG_TOKEN')
+			,'HTTP_X_DF_GRAPHQL_DEBUG' => dfa($_SERVER, 'HTTP_X_DF_GRAPHQL_DEBUG')
 		]; /** @var array(string => mixed) $prev */
 		$_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] = 'dbg-secret-99';
 		$_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] = 'dbg-secret-99';
@@ -289,9 +250,11 @@ final class FrontControllerInterface extends _P {
 			$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 			$logger->expects(self::once())->method('error')->willReturnCallback(function(string $m, array $ctx = []) use(&$ctxOut):void {$ctxOut = $ctx;});
 			$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-			$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			$this->_withNullSinks(function() use($plugin, $ctrl, $res):void {
+				$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			});
 			self::assertSame(400, $ctxOut['code']);
-			self::assertFalse(strpos((string)json_encode($ctxOut), 'dbg-secret-99'));
+			self::assertFalse(df_contains((string)json_encode($ctxOut), 'dbg-secret-99'));
 		}
 		finally {
 			foreach ($prev as $k => $v) {
@@ -302,9 +265,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -316,16 +278,17 @@ final class FrontControllerInterface extends _P {
 		$logger->expects(self::once())->method('error')->willReturnCallback(function(string $m, array $ctx = []) use(&$ctxOut):void {$ctxOut = $ctx;});
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
 		$body = '{{var this.getTemplateFilter()}}' . str_repeat('x', 1048576); /** @var string $body */
-		$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq($body));
+		$this->_withNullSinks(function() use($plugin, $ctrl, $res, $body):void {
+			$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq($body));
+		});
 		self::assertSame(413, $ctxOut['code']);
 		self::assertSame(strlen($body), $ctxOut['len']);
 		self::assertLessThanOrEqual(512, strlen((string)json_encode($ctxOut)));
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -349,8 +312,10 @@ final class FrontControllerInterface extends _P {
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
 		$req = $this->_makePostReq('{broken'); /** @var HttpReq&Stub $req */
-		$actual = Plugin::withTelemetry($logData, $pool, function() use($plugin, $ctrl, $res, $req):HttpRes {
-			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $req);
+		$actual = $this->_withNullSinks(function() use($logData, $pool, $plugin, $ctrl, $res, $req):HttpRes {
+			return Plugin::withTelemetry($logData, $pool, function() use($plugin, $ctrl, $res, $req):HttpRes {
+				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $req);
+			});
 		}); /** @var HttpRes $actual */
 		self::assertSame($res, $actual);
 		self::assertSame([$req, [], null, $res], $seen['getLogData']);
@@ -358,9 +323,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -378,17 +342,18 @@ final class FrontControllerInterface extends _P {
 			function execute(array $d):void {}
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = Plugin::withTelemetry($brokenData, $okPool, function() use($plugin, $ctrl, $res):HttpRes {
-			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		$actual = $this->_withNullSinks(function() use($brokenData, $okPool, $plugin, $ctrl, $res):HttpRes {
+			return Plugin::withTelemetry($brokenData, $okPool, function() use($plugin, $ctrl, $res):HttpRes {
+				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			});
 		}); /** @var HttpRes $actual */
 		self::assertSame($res, $actual);
 		self::assertTrue($dataHit);
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -406,17 +371,18 @@ final class FrontControllerInterface extends _P {
 			private $_h;
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = Plugin::withTelemetry($okData, $brokenPool, function() use($plugin, $ctrl, $res):HttpRes {
-			return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+		$actual = $this->_withNullSinks(function() use($okData, $brokenPool, $plugin, $ctrl, $res):HttpRes {
+			return Plugin::withTelemetry($okData, $brokenPool, function() use($plugin, $ctrl, $res):HttpRes {
+				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
+			});
 		}); /** @var HttpRes $actual */
 		self::assertSame($res, $actual);
 		self::assertTrue($poolHit);
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \Df\Core\TestCase::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
@@ -424,9 +390,8 @@ final class FrontControllerInterface extends _P {
 	protected function setUp():void {}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t01()
 	 * @used-by self::t04()
 	 * @used-by self::t05()
@@ -444,12 +409,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t02()
 	 * @used-by self::t03()
 	 * @used-by self::t04()
@@ -458,34 +419,36 @@ final class FrontControllerInterface extends _P {
 	 * @param array(string => mixed) $opt [optional]
 	 */
 	private function _assertReject(IReq $req, string $msg, array $opt = []):void {
-		$code = isset($opt['code']) ? (int)$opt['code'] : 400; /** @var int $code */
-		$mode = isset($opt['mode']) ? (string)$opt['mode'] : State::MODE_PRODUCTION; /** @var string $mode */
-		$expectLog = !empty($opt['log']); /** @var bool $expectLog */
+		$code = (int)dfa($opt, 'code', 400); /** @var int $code */
+		$mode = (string)dfa($opt, 'mode', State::MODE_PRODUCTION); /** @var string $mode */
+		$expectLog = (bool)dfa($opt, 'log', false); /** @var bool $expectLog */
 		$ctrl = self::createStub(IFront::class); /** @var IFront&Stub $ctrl */
 		$res = $this->_makeExpectRes($msg, $code); /** @var HttpRes&MockObject $res */
 		$logger = $this->createMock(IL::class); /** @var IL&MockObject $logger */
 		$logger->expects($expectLog ? self::once() : self::never())->method('error');
 		$plugin = new Plugin($res, $this->_makeState($mode), $logger); /** @var Plugin $plugin */
 		$called = false; /** @var bool $called */
-		$actual = $plugin->aroundDispatch($ctrl, function() use(&$called, $res):HttpRes {
-			$called = true;
-			return $res;
-		}, $req); /** @var HttpRes $actual */
+		$actual = $this->_withNullSinks(function() use($plugin, $ctrl, &$called, $res, $req):HttpRes {
+			return $plugin->aroundDispatch($ctrl, function() use(&$called, $res):HttpRes {
+				$called = true;
+				return $res;
+			}, $req);
+		}); /** @var HttpRes $actual */
 		self::assertFalse($called);
 		self::assertSame($res, $actual);
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_assertReject()
+	 * @used-by self::t09()
+	 * @used-by self::t10()
+	 * @used-by self::t11()
+	 * @used-by self::t12()
+	 * @used-by self::t13()
+	 * @used-by self::t14()
+	 * @used-by self::t15()
 	 * @return HttpRes&MockObject
 	 */
 	private function _makeExpectRes(string $msg, int $code = 400):HttpRes {
@@ -494,17 +457,13 @@ final class FrontControllerInterface extends _P {
 		$res->expects(self::once())->method('setHeader')->with('Content-Type', 'application/json', true);
 		$res->expects(self::once())->method('setNoCacheHeaders');
 		$res->expects(self::once())->method('setBody')->with((string)json_encode(['errors' => [['message' => $msg]]]));
-		# 2026-12-29
-		# "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-		# https://github.com/mage2pro/core/issues/509
 		$res->expects(self::never())->method('clearHeaders');
 		return $res;
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t05()
 	 * @used-by self::t06()
 	 * @param array(string => mixed) $params
@@ -520,9 +479,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t01()
 	 * @return HttpReq&Stub
 	 */
@@ -534,18 +492,21 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t01()
 	 * @used-by self::t02()
 	 * @used-by self::t03()
 	 * @used-by self::t04()
 	 * @used-by self::t07()
 	 * @used-by self::t08()
+	 * @used-by self::t09()
+	 * @used-by self::t10()
+	 * @used-by self::t11()
+	 * @used-by self::t12()
+	 * @used-by self::t13()
+	 * @used-by self::t14()
+	 * @used-by self::t15()
 	 * @return HttpReq&Stub
 	 */
 	private function _makePostReq(string $body, string $ct = 'application/json; charset=utf-8'):HttpReq {
@@ -559,12 +520,18 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_assertPass()
 	 * @used-by self::_assertReject()
 	 * @used-by self::t08()
+	 * @used-by self::t09()
+	 * @used-by self::t10()
+	 * @used-by self::t11()
+	 * @used-by self::t12()
+	 * @used-by self::t13()
+	 * @used-by self::t14()
+	 * @used-by self::t15()
 	 * @return State&Stub
 	 */
 	private function _makeState(string $mode):State {
@@ -574,12 +541,28 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by self::_assertReject()
+	 * @used-by self::t09()
+	 * @used-by self::t11()
+	 * @used-by self::t12()
+	 * @used-by self::t13()
+	 * @used-by self::t14()
+	 * @used-by self::t15()
+	 * @return mixed
+	 */
+	private function _withNullSinks(\Closure $fn) {
+		$cache = self::createStub(ICache::class); /** @var ICache&Stub $cache */
+		$cache->method('load')->willReturn('10');
+		return GraphQLH::withInfoSink($cache, static function():void {}, function() use($fn) {
+			return Plugin::withTelemetry(null, null, $fn);
+		});
+	}
+
+	/**
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
 	 * @used-by \PHPUnit\Framework\TestSuite::run()
@@ -587,9 +570,9 @@ final class FrontControllerInterface extends _P {
 	static function setUpBeforeClass():void {
 		if (!self::$_loaded) {
 			self::$_loaded = true;
-			$base = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR; /** @var string $base */
+			$base = dirname(__DIR__, 5) . DIRECTORY_SEPARATOR; /** @var string $base */
 			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
+				if (df_starts_with($c, 'Df\\')) {
 					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
 					if (is_file($f)) {
 						require_once $f;
@@ -600,9 +583,8 @@ final class FrontControllerInterface extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::setUpBeforeClass()
 	 * @var bool
 	 */

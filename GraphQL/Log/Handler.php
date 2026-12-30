@@ -1,40 +1,32 @@
 <?php
-# 2026-12-27
-namespace Df\Framework\Log\Handler;
+# 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+namespace Df\GraphQL\Log;
 use Df\Framework\Log\Handler as _P;
 use Df\Framework\Log\Record;
 use GraphQL\Error\ClientAware as CA;
+use Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor;
 use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\State;
-# 2026-12-29
-# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-# https://github.com/mage2pro/core/issues/508
+use Magento\GraphQlCache\Controller\Plugin\GraphQl as GraphQlCachePlugin;
+use Magento\StoreGraphQl\Controller\HttpHeaderProcessor\StoreProcessor;
 use Psr\Log\LoggerInterface as IL;
 use Throwable as Th;
 /**
- * 2026-12-27
- * "Handle client-safe GraphQL 4xx errors without production log storms":
- * https://github.com/mage2pro/core/issues/492
+ * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+ * https://github.com/mage2pro/core/issues/512
  * @used-by \Df\Framework\Log\Dispatcher::handle()
- * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
+ * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::reject()
  */
-final class GraphQL extends _P {
+final class Handler extends _P {
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \Df\Framework\Log\Handler::_p()
 	 * @used-by \Df\Framework\Log\Handler::p()
 	 */
 	protected function _p():bool {
 		$r = false; /** @var bool $r */
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		if (self::isProduction() && !self::isDebugRequest() && self::isClientRecord($rec = $this->r())) {
 			$rawBody = (string)@file_get_contents('php://input', false, null, 0, 65536); /** @var string $rawBody */
 			$inputs = array_merge([(string)$rec->msg()], self::chainMessages($rec->e()), [$rawBody], self::collectServerInputs()); /** @var string[] $inputs */
@@ -46,11 +38,10 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t10()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t10()
 	 */
 	static function allowRateLimitedInfo(?ICache $cache = null, ?int $now = null):bool {return df_try(function() use($cache, $now):bool {
 		$r = false; /** @var bool $r */
@@ -66,13 +57,12 @@ final class GraphQL extends _P {
 	}, false);}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
 	 * @used-by self::recordRejection()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t09()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t11()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t09()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t11()
 	 * @param array(string => mixed) $fields [optional]
 	 * @param array(string => mixed)|null $server [optional]
 	 * @return array(string => mixed)
@@ -99,10 +89,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::recordRejection()
 	 * @param array(string => mixed)|null $server [optional]
@@ -121,15 +109,13 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * 2026-12-29
-	 * "Validate GraphQL-over-HTTP JSON envelope pre-dispatch in Df\Framework\Plugin\App\FrontControllerInterface":
-	 * https://github.com/mage2pro/core/issues/501
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::recordRejection()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t05()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t06()
 	 * @param string[] $inputs
 	 */
 	static function hasExploitPayload(array $inputs):bool {
@@ -138,24 +124,20 @@ final class GraphQL extends _P {
 			if (!is_string($raw) || '' === $raw) {
 				continue;
 			}
-			$norm = self::decodePayload($raw); /** @var string $norm */
-			foreach (self::EXPLOIT_SIGNATURES as $sig) {/** @var string $sig */
-				if (false !== strpos($norm, $sig)) {
-					$r = true;
-					break 2;
-				}
+			if (df_contains(self::decodePayload($raw), self::EXPLOIT_SIGNATURES)) {
+				$r = true;
+				break;
 			}
 		}
 		return $r;
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t06()
 	 * @param array(array(string => mixed))|null $bt [optional]
 	 */
 	static function isClientRecord(Record $r, ?array $bt = null):bool {
@@ -164,13 +146,12 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::recordRejection()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t08()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t08()
 	 * @param array(string => mixed)|null $server [optional]
 	 */
 	static function isDebugRequest(?array $server = null):bool {
@@ -184,7 +165,7 @@ final class GraphQL extends _P {
 			$ipsRaw = self::envVal('DF_GRAPHQL_DEBUG_IPS', $server); /** @var string $ipsRaw */
 			$remote = trim((string)dfa(null !== $server ? $server : $_SERVER, 'REMOTE_ADDR')); /** @var string $remote */
 			if ('' !== $ipsRaw && '' !== $remote) {
-				$allowed = array_filter(array_map('trim', explode(',', $ipsRaw))); /** @var string[] $allowed */
+				$allowed = df_clean(df_csv_parse($ipsRaw)); /** @var string[] $allowed */
 				$r = in_array($remote, $allowed, true);
 			}
 		}
@@ -192,45 +173,36 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isDebugRequest()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t03()
 	 * @param array(string => mixed)|null $server [optional]
 	 */
 	static function isForceLog(?array $server = null):bool {
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		$v = strtolower(self::envVal('DF_GRAPHQL_LOG_ALL', $server)); /** @var string $v */
 		return '' !== $v && '0' !== $v && 'false' !== $v;
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::recordRejection()
 	 * @used-by self::shouldSuppress()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t03()
 	 */
 	static function isProduction(?string $mode = null):bool {
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		$m = null !== $mode ? $mode : self::currentMode(); /** @var string $m */
 		return State::MODE_PRODUCTION === $m;
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::recordRejection()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t10()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t10()
 	 * @param array(string => mixed) $ctx [optional]
 	 */
 	static function logInfo(string $msg, array $ctx = [], ?ICache $cache = null, ?callable $writer = null):bool {
@@ -254,16 +226,17 @@ final class GraphQL extends _P {
 					}, false);
 				}
 			}
-			finally {self::$_inInfo = false;}
+			finally {
+				self::$_inInfo = false;
+			}
 		}
 		return $r;
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::reject()
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::reject()
 	 * @param array(string => mixed) $meta
 	 * @param string[] $probeInputs
 	 */
@@ -281,25 +254,21 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t01()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t02()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t04()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t06()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t07()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t11()
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t01()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t02()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t03()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t04()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t05()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t06()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t07()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t11()
 	 * @param string[] $inputs
 	 * @param array(array(string => mixed))|null $bt [optional]
 	 */
 	static function shouldSuppress(Record $r, string $mode, array $inputs, ?array $bt = null):bool {
 		$res = false; /** @var bool $res */
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		if (self::isProduction($mode) && !self::isDebugRequest() && self::isClientRecord($r, $bt)) {
 			$allInputs = array_merge([(string)$r->msg()], self::chainMessages($r->e()), $inputs); /** @var string[] $allInputs */
 			$res = !self::hasExploitPayload($allInputs);
@@ -308,10 +277,10 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
-	 * @used-by \Df\Framework\Test\Plugin\App\FrontControllerInterface::t10()
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_withNullSinks()
+	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t10()
 	 * @return mixed
 	 */
 	static function withInfoSink(?ICache $cache, ?callable $writer, \Closure $fn) {
@@ -327,9 +296,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::_p()
 	 * @used-by self::shouldSuppress()
 	 * @return string[]
@@ -346,17 +314,15 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isProduction()
 	 */
 	private static function currentMode():string {return df_try(function():string {return (string)df_app_state()->getMode();}, '');}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::hasExploitPayload()
 	 */
 	private static function decodePayload(string $s):string {
@@ -372,9 +338,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
 	 * @used-by self::trimContextToBudget()
 	 * @param array(string => mixed) $data
@@ -386,9 +351,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isDebugRequest()
 	 * @used-by self::isForceLog()
 	 * @param array(string => mixed)|null $server
@@ -399,7 +363,7 @@ final class GraphQL extends _P {
 		}
 		else {
 			$raw = dfa($_SERVER, $k);
-			if (null === $raw || '' === $raw) {
+			if (df_nes($raw)) {
 				$raw = getenv($k);
 			}
 		}
@@ -407,9 +371,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::buildContext()
 	 * @param array(string => mixed) $s
 	 * @return array(string => string)
@@ -433,9 +396,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isClientRecord()
 	 */
 	private static function isClientSafeChain(?Th $e):bool {
@@ -452,9 +414,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isClientRecord()
 	 * @param array(array(string => mixed))|null $bt
 	 */
@@ -479,21 +440,17 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isStringClientError()
 	 * @param array(array(string => mixed)) $frames
 	 */
 	private static function matchesCaller(array $frames, string $c, string $m):bool {
 		$r = false; /** @var bool $r */
 		foreach ($frames as $f) {/** @var array $f */
-			# 2026-12-29
-			# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-			# https://github.com/mage2pro/core/issues/508
 			$fc = dfa($f, 'class');
 			$fm = dfa($f, 'function');
-			if (is_string($fc) && is_string($fm) && 0 === strcasecmp($c, $fc) && 0 === strcasecmp($m, $fm)) {
+			if (is_string($fc) && is_string($fm) && df_strings_are_equal_ci($c, $fc) && df_strings_are_equal_ci($m, $fm)) {
 				$r = true;
 				break;
 			}
@@ -502,9 +459,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::buildContext()
 	 * @used-by self::extractServerContext()
 	 * @param mixed $v
@@ -536,9 +492,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::buildContext()
 	 * @param array(string => mixed) $ctx
 	 * @return array(string => mixed)
@@ -564,18 +519,16 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
 	 * @var bool
 	 */
 	private static $_inInfo = false;
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::allowRateLimitedInfo()
 	 * @used-by self::withInfoSink()
 	 * @var ICache|null
@@ -583,9 +536,8 @@ final class GraphQL extends _P {
 	private static $_infoCache;
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
 	 * @used-by self::withInfoSink()
 	 * @var callable|null
@@ -593,17 +545,15 @@ final class GraphQL extends _P {
 	private static $_infoWriter;
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::trimContextToBudget()
 	 */
 	private const CTX_MAX_BYTES = 512;
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::hasExploitPayload()
 	 */
 	private const EXPLOIT_SIGNATURES = [
@@ -621,41 +571,36 @@ final class GraphQL extends _P {
 	];
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::logInfo()
 	 */
 	private const INFO_LOG = 'mage2.pro/info/df-graphql.log';
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::allowRateLimitedInfo()
 	 */
 	private const RATE_LIMIT_MAX = 10;
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::allowRateLimitedInfo()
 	 */
 	private const RATE_LIMIT_PREFIX = 'df_graphql_info_';
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::allowRateLimitedInfo()
 	 */
 	private const RATE_LIMIT_TTL = 60;
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::collectServerInputs()
 	 */
 	private const SERVER_KEYS = [
@@ -666,22 +611,18 @@ final class GraphQL extends _P {
 	];
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::isStringClientError()
 	 */
 	private const STRING_RULES = [
-		# 2026-12-29
-		# "Add production GraphQL diagnostics and fix STRING_RULES casing":
-		# https://github.com/mage2pro/core/issues/508
 		[
-			'Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor'
+			CurrencyProcessor::class
 			,'processHeaderValue'
 			,['Currency not allowed for store ', "The store that was requested wasn't found."]
 		]
 		,[
-			'Magento\GraphQlCache\Controller\Plugin\GraphQl'
+			GraphQlCachePlugin::class
 			,'beforeDispatch'
 			,[
 				'Mutation requests allowed only for POST requests'
@@ -692,7 +633,7 @@ final class GraphQL extends _P {
 			]
 		]
 		,[
-			'Magento\StoreGraphQl\Controller\HttpHeaderProcessor\StoreProcessor'
+			StoreProcessor::class
 			,'processHeaderValue'
 			,["The store that was requested wasn't found."]
 		]

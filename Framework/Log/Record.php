@@ -9,14 +9,14 @@ final class Record {
 	 * 2021-09-08
 	 * @used-by \Df\Cron\Model\LoggerHandler::p()
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t01()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t02()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t03()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t04()
-	 * @used-by \Df\Framework\Test\Log\Handler\GraphQL::t05()
 	 * @used-by \Df\Framework\Test\Log\Record::t01()
 	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 * @used-by \Df\Framework\Test\Log\Record::t03()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t01()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t02()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t03()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t04()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t05()
 	 * @param MR|array(string => mixed) $d
 	 */
 	function __construct($d) {
@@ -44,11 +44,13 @@ final class Record {
 	 * @used-by self::ef()
 	 * @used-by self::emsg()
 	 * @used-by \Df\Framework\Log\Dispatcher::handle()
-	 * @used-by \Df\Framework\Log\Handler\GraphQL::shouldSuppress()
 	 * @used-by \Df\Framework\Log\Handler\NoSuchEntity::_p()
 	 * @used-by \Df\Framework\Test\Log\Record::t01()
 	 * @used-by \Df\Framework\Test\Log\Record::t02()
 	 * @used-by \Df\Framework\Test\Log\Record::t03()
+	 * @used-by \Df\GraphQL\Log\Handler::_p()
+	 * @used-by \Df\GraphQL\Log\Handler::isClientRecord()
+	 * @used-by \Df\GraphQL\Log\Handler::shouldSuppress()
 	 * @param string|null $e [optional]
 	 * @return E|null|bool
 	 */
@@ -116,14 +118,15 @@ final class Record {
 	 * @used-by \Df\Cron\Model\LoggerHandler::p()
 	 * @used-by \Df\Framework\Log\Handler\BrokenReference::_p()
 	 * @used-by \Df\Framework\Log\Handler\Cookie::_p()
-	 * @used-by \Df\Framework\Log\Handler\GraphQL::isStringClientError()
-	 * @used-by \Df\Framework\Log\Handler\GraphQL::shouldSuppress()
 	 * @used-by \Df\Framework\Log\Handler\JsMap::_p()
 	 * @used-by \Df\Framework\Log\Handler\Maintenance::_p()
 	 * @used-by \Df\Framework\Log\Handler\PayPal::_p()
 	 * @used-by \Df\Framework\Log\Latest\Record::id()
 	 * @used-by \Df\Framework\Test\Log\Record::t01()
 	 * @used-by \Df\Framework\Test\Log\Record::t02()
+	 * @used-by \Df\GraphQL\Log\Handler::_p()
+	 * @used-by \Df\GraphQL\Log\Handler::isStringClientError()
+	 * @used-by \Df\GraphQL\Log\Handler::shouldSuppress()
 	 * @param string|string[]|null $s [optional]
 	 * @return string|bool
 	 */

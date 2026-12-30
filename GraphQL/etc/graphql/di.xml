@@ -1,0 +1,33 @@
+<?xml version='1.0'?>
+<config
+	xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:noNamespaceSchemaLocation='urn:magento:framework:ObjectManager/etc/config.xsd'
+>
+<!-- 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+https://github.com/mage2pro/core/issues/512 -->
+	<type name='Df\GraphQL\EnvelopeValidator'>
+		<arguments>
+			<argument name='allowBatch' xsi:type='boolean'>false</argument>
+			<argument name='cfg' xsi:type='object'>Magento\Framework\App\DeploymentConfig</argument>
+			<argument name='passThroughContentTypes' xsi:type='array'>
+				<item name='multipart' xsi:type='string'>multipart/form-data</item>
+			</argument>
+		</arguments>
+	</type>
+	<type name='Df\GraphQL\Plugin\Framework\App\FrontControllerInterface'>
+		<arguments><argument name='validator' xsi:type='object'>Df\GraphQL\EnvelopeValidator</argument></arguments>
+	</type>
+	<type name='Magento\Framework\App\FrontControllerInterface'>
+		<plugin
+			name='Df\GraphQL\Plugin\Framework\App\FrontControllerInterface'
+			sortOrder='1000'
+			type='Df\GraphQL\Plugin\Framework\App\FrontControllerInterface'
+		/>
+	</type>
+	<type name='Magento\GraphQl\Controller\HttpRequestValidator\HttpVerbValidator'>
+		<plugin
+			name='Df\GraphQL\Plugin\Controller\HttpRequestValidator\HttpVerbValidator'
+			type='Df\GraphQL\Plugin\Controller\HttpRequestValidator\HttpVerbValidator'
+		/>
+	</type>
+</config>

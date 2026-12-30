@@ -1,22 +1,20 @@
 <?php
-# 2026-12-29 Dmitrii Fediuk https://github.com/dmitrii-fediuk
-namespace Df\Framework\Test\Plugin\GraphQl;
+# 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+namespace Df\GraphQL\Test\Plugin\Controller\HttpRequestValidator;
 use Df\Core\TestCase as _P;
-use Df\Framework\Plugin\GraphQl\HttpVerbValidator as Plugin;
+use Df\GraphQL\Plugin\Controller\HttpRequestValidator\HttpVerbValidator as Plugin;
 use Magento\Framework\App\HttpRequestInterface as IHttpReq;
 use Magento\Framework\App\Request\Http as HttpReq;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 /**
- * 2026-12-29
- * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
- * https://github.com/mage2pro/core/issues/509
+ * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+ * https://github.com/mage2pro/core/issues/512
  */
 final class HttpVerbValidator extends _P {
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -31,9 +29,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -48,9 +45,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -63,9 +59,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -78,9 +73,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \Df\Core\TestCase::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
@@ -88,9 +82,8 @@ final class HttpVerbValidator extends _P {
 	protected function setUp():void {}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t01()
 	 * @used-by self::t02()
 	 * @used-by self::t03()
@@ -106,9 +99,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
 	 * @used-by \PHPUnit\Framework\TestSuite::run()
@@ -116,9 +108,9 @@ final class HttpVerbValidator extends _P {
 	static function setUpBeforeClass():void {
 		if (!self::$_loaded) {
 			self::$_loaded = true;
-			$base = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR; /** @var string $base */
+			$base = dirname(__DIR__, 5) . DIRECTORY_SEPARATOR; /** @var string $base */
 			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
+				if (df_starts_with($c, 'Df\\')) {
 					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
 					if (is_file($f)) {
 						require_once $f;
@@ -129,9 +121,8 @@ final class HttpVerbValidator extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Move GraphQL plugin to sortOrder 1000 and guard HttpVerbValidator":
-	 * https://github.com/mage2pro/core/issues/509
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::setUpBeforeClass()
 	 * @var bool
 	 */

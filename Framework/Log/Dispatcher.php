@@ -3,16 +3,19 @@ namespace Df\Framework\Log;
 use Df\Cron\Model\LoggerHandler as CronH;
 use Df\Framework\Log\Handler\BrokenReference as BrokenReferenceH;
 use Df\Framework\Log\Handler\Cookie as CookieH;
-# 2026-12-27
-# "Handle client-safe GraphQL 4xx errors without production log storms":
-# https://github.com/mage2pro/core/issues/492
-use Df\Framework\Log\Handler\GraphQL as GraphQL_H;
 use Df\Framework\Log\Handler\Info as InfoH;
 use Df\Framework\Log\Handler\JsMap as JsMapH;
 use Df\Framework\Log\Handler\Maintenance as MaintenanceH;
 use Df\Framework\Log\Handler\NoSuchEntity as NoSuchEntityH;
 use Df\Framework\Log\Handler\PayPal as PayPalH;
 use Df\Framework\Log\Handler\ReCaptcha as ReCaptchaH;
+# 2026-12-27
+# "Handle client-safe GraphQL 4xx errors without production log storms":
+# https://github.com/mage2pro/core/issues/492
+# 2026-12-30
+# "Move GraphQL components into mirrored Df_GraphQL module with legacy Magento compatibility":
+# https://github.com/mage2pro/core/issues/512
+use Df\GraphQL\Log\Handler as GraphQL_H;
 use Magento\Framework\App\Bootstrap as B;
 use Magento\Framework\DataObject as O;
 use Magento\Framework\Logger\Handler\System as _P;
@@ -76,7 +79,10 @@ class Dispatcher extends _P {
 			# 2026-12-27
 			# "Handle client-safe GraphQL 4xx errors without production log storms":
 			# https://github.com/mage2pro/core/issues/492
-			|| GraphQL_H::p($rc)
+			# 2026-12-30
+			# "Move GraphQL components into mirrored Df_GraphQL module with legacy Magento compatibility":
+			# https://github.com/mage2pro/core/issues/512
+			|| (df_try(function():bool {return df_module_enabled('Df_GraphQL');}, false) && GraphQL_H::p($rc))
 			|| JsMapH::p($rc)
 			|| NoSuchEntityH::p($rc)
 			|| MaintenanceH::p($rc)

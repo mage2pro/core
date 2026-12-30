@@ -1,63 +1,59 @@
 <?php
-# 2026-12-29 Dmitrii Fediuk https://github.com/dmitrii-fediuk
-namespace Df\Framework\GraphQL;
+# 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+namespace Df\GraphQL;
 use Magento\Framework\App\DeploymentConfig as Cfg;
 use Magento\Framework\App\Request\Http as HttpReq;
 use stdClass as SC;
-use Throwable as Th;
 /**
- * 2026-12-29
- * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
- * https://github.com/mage2pro/core/issues/507
- * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::__construct()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t01()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t02()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t03()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t04()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t05()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t06()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t07()
- * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t08()
- * @used-by Framework/etc/graphql/di.xml
+ * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+ * https://github.com/mage2pro/core/issues/512
+ * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::__construct()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
+ * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
+ * @used-by GraphQL/etc/graphql/di.xml
  */
 final class EnvelopeValidator {
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::__construct()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t01()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t02()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t03()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t04()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t05()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t06()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t07()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t08()
-	 * @used-by Framework/etc/graphql/di.xml
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::__construct()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
+	 * @used-by GraphQL/etc/graphql/di.xml
 	 * @param string[] $passThroughContentTypes [optional]
 	 */
 	function __construct(?Cfg $cfg = null, array $passThroughContentTypes = ['multipart/form-data'], bool $allowBatch = false) {
 		$this->_cfg = $cfg;
-		$this->_passThrough = array_values(array_filter(array_map(function($v):string {return
+		$this->_passThrough = array_values(df_clean(df_map($passThroughContentTypes, function($v):string {return
 			is_string($v) ? self::mediaType($v) : ''
-		;}, $passThroughContentTypes)));
+		;})));
 		$this->_allowBatch = $allowBatch;
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
-	 * @used-by \Df\Framework\Plugin\App\FrontControllerInterface::aroundDispatch()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t01()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t02()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t03()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t04()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t05()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t06()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t07()
-	 * @used-by \Df\Framework\Test\GraphQL\EnvelopeValidator::t08()
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
+	 * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::aroundDispatch()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
+	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
 	 * @return array(int|string)
 	 */
 	function validate(HttpReq $req):array {
@@ -74,9 +70,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validatePost()
 	 */
 	private function isPassThrough(string $media):bool {return
@@ -84,18 +79,13 @@ final class EnvelopeValidator {
 	;}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateGetMap()
 	 * @used-by self::validatePost()
 	 */
 	private function maxBodyBytes():int {
-		$v = null;
-		if (null !== $this->_cfg) {
-			try {$v = $this->_cfg->get(self::CFG_MAX_BODY);}
-			catch (Th $th) {$v = null;}
-		}
+		$v = null === $this->_cfg ? null : df_try(function() {return $this->_cfg->get(self::CFG_MAX_BODY);}, null);
 		if (is_int($v) && 0 <= $v) {
 			$r = $v; /** @var int $r */
 		}
@@ -109,36 +99,34 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validate()
 	 * @return array(int|string)
 	 */
 	private function validateGet(HttpReq $req):array {
 		$p = $req->getParams(); /** @var array(string => mixed) $p */
 		$r = []; /** @var array(int|string) $r */
-		if (self::isInvalidStringField($p, 'query')) {
+		if (null !== ($q = dfa($p, 'query')) && !is_string($q)) {
 			$r = [400, self::ERR_QUERY];
 		}
-		elseif (self::isInvalidStringField($p, 'operationName')) {
+		elseif (null !== ($op = dfa($p, 'operationName')) && !is_string($op)) {
 			$r = [400, self::ERR_OP];
 		}
 		else {
-			if (array_key_exists('variables', $p)) {
-				$r = $this->validateGetMap($p['variables'], self::ERR_VARS);
+			if (null !== ($vars = dfa($p, 'variables'))) {
+				$r = $this->validateGetMap($vars, self::ERR_VARS);
 			}
-			if (!$r && array_key_exists('extensions', $p)) {
-				$r = $this->validateGetMap($p['extensions'], self::ERR_EXT);
+			if (!$r && null !== ($ext = dfa($p, 'extensions'))) {
+				$r = $this->validateGetMap($ext, self::ERR_EXT);
 			}
 		}
 		return $r;
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateGet()
 	 * @param mixed $raw
 	 * @return array(int|string)
@@ -161,9 +149,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validate()
 	 * @return array(int|string)
 	 */
@@ -179,7 +166,7 @@ final class EnvelopeValidator {
 				$limit = $this->maxBodyBytes(); /** @var int $limit */
 				$r = 0 < $limit && $limit < strlen($body)
 					? [413, self::ERR_SIZE]
-					: $this->validatePostJson(ltrim($body, " \t\r\n"))
+					: $this->validatePostJson(df_trim_left($body, " \t\r\n"))
 				;
 			}
 		}
@@ -187,9 +174,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validatePost()
 	 * @return array(int|string)
 	 */
@@ -214,20 +200,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
-	 * @used-by self::validateGet()
-	 * @param array(string => mixed) $d
-	 */
-	private static function isInvalidStringField(array $d, string $k):bool {return
-		array_key_exists($k, $d) && null !== $d[$k] && !is_string($d[$k])
-	;}
-
-	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateFields()
 	 * @used-by self::validateJsonMap()
 	 * @param mixed $v
@@ -235,21 +209,16 @@ final class EnvelopeValidator {
 	private static function isValidMap($v):bool {return null === $v || $v instanceof SC || [] === $v;}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::__construct()
 	 * @used-by self::validatePost()
 	 */
-	private static function mediaType(string $ct):string {
-		$p = explode(';', $ct, 2); /** @var string[] $p */
-		return strtolower(trim($p[0]));
-	}
+	private static function mediaType(string $ct):string {return strtolower(trim((string)df_first(explode(';', $ct, 2))));}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validatePostJson()
 	 * @param mixed[] $items
 	 * @return array(int|string)
@@ -270,9 +239,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateBatch()
 	 * @used-by self::validatePostJson()
 	 * @return array(int|string)
@@ -295,14 +263,13 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateGetMap()
 	 * @return array(int|string)
 	 */
 	private static function validateJsonMap(string $raw, string $errMsg):array {
-		$trim = ltrim($raw, " \t\r\n"); /** @var string $trim */
+		$trim = df_trim_left($raw, " \t\r\n"); /** @var string $trim */
 		if ('' === $trim) {
 			$r = [400, self::ERR_JSON]; /** @var array(int|string) $r */
 		}
@@ -317,9 +284,8 @@ final class EnvelopeValidator {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::__construct()
 	 * @used-by self::validatePostJson()
 	 * @var bool
@@ -327,9 +293,8 @@ final class EnvelopeValidator {
 	private $_allowBatch;
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::__construct()
 	 * @used-by self::maxBodyBytes()
 	 * @var Cfg|null
@@ -337,9 +302,8 @@ final class EnvelopeValidator {
 	private $_cfg;
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::__construct()
 	 * @used-by self::isPassThrough()
 	 * @var string[]
@@ -347,42 +311,37 @@ final class EnvelopeValidator {
 	private $_passThrough;
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::maxBodyBytes()
 	 */
 	private const CFG_MAX_BODY = 'graphql/max_request_body_size';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::maxBodyBytes()
 	 */
 	private const DEFAULT_MAX_BODY = 1048576;
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validatePost()
 	 */
 	private const ERR_CT = 'Request content type must be application/json';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateFields()
 	 * @used-by self::validateGet()
 	 */
 	private const ERR_EXT = 'GraphQL "extensions" must be a JSON object.';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateBatch()
 	 * @used-by self::validateJsonMap()
 	 * @used-by self::validatePostJson()
@@ -390,36 +349,32 @@ final class EnvelopeValidator {
 	private const ERR_JSON = 'Invalid JSON in GraphQL request.';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateFields()
 	 * @used-by self::validateGet()
 	 */
 	private const ERR_OP = 'GraphQL "operationName" must be a string.';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateFields()
 	 * @used-by self::validateGet()
 	 */
 	private const ERR_QUERY = 'GraphQL "query" must be a string.';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateGetMap()
 	 * @used-by self::validatePost()
 	 */
 	private const ERR_SIZE = 'Request body is too large.';
 
 	/**
-	 * 2026-12-29
-	 * "Extract GraphQL EnvelopeValidator with DeploymentConfig limit":
-	 * https://github.com/mage2pro/core/issues/507
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::validateFields()
 	 * @used-by self::validateGet()
 	 */

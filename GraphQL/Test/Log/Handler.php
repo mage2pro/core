@@ -1,33 +1,32 @@
 <?php
-# 2026-12-27 Dmitrii Fediuk https://github.com/dmitrii-fediuk
-namespace Df\Framework\Test\Log\Handler;
+# 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
+namespace Df\GraphQL\Test\Log;
 use Df\Core\TestCase as _P;
-use Df\Framework\Log\Handler\GraphQL as S;
 use Df\Framework\Log\Record;
+use Df\GraphQL\Log\Handler as S;
 use Exception as E;
 use GraphQL\Error\Error as GqlError;
+use Magento\Catalog\Model\Product;
+use Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor;
 use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\State;
 use Magento\Framework\Exception\LocalizedException as LE;
 use Magento\Framework\Exception\NoSuchEntityException as NSE;
-use Magento\Framework\GraphQL\Exception\GraphQLNoSuchEntityException as GqlNSE;
+use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException as GqlNSE;
 use Magento\Framework\Phrase;
+use Magento\GraphQlCache\Controller\Plugin\GraphQl as GraphQlCachePlugin;
+use Magento\StoreGraphQl\Controller\HttpHeaderProcessor\StoreProcessor;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use RuntimeException as RE;
 /**
- * 2026-12-27
- * "Handle client-safe GraphQL 4xx errors without production log storms":
- * https://github.com/mage2pro/core/issues/492
+ * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+ * https://github.com/mage2pro/core/issues/512
  */
-final class GraphQL extends _P {
+final class Handler extends _P {
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -42,12 +41,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -61,12 +56,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -82,38 +73,30 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t04():void {
 		$rStore = new Record(['context' => [], 'level' => 400, 'message' => "The store that was requested wasn't found. Verify the store and try again."]); /** @var Record $rStore */
-		$btStore = [['class' => 'Magento\\StoreGraphQL\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
+		$btStore = [['class' => StoreProcessor::class, 'function' => 'processHeaderValue']]; /** @var array $btStore */
 		self::assertTrue(S::shouldSuppress($rStore, State::MODE_PRODUCTION, ['default_bad'], $btStore));
 		$rCur = new Record(['context' => [], 'level' => 300, 'message' => 'Currency not allowed for store default']); /** @var Record $rCur */
-		$btCur = [['class' => 'Magento\\DirectoryGraphQL\\Controller\\HttpHeaderProcessor\\CurrencyProcessor', 'function' => 'processHeaderValue']]; /** @var array $btCur */
+		$btCur = [['class' => CurrencyProcessor::class, 'function' => 'processHeaderValue']]; /** @var array $btCur */
 		self::assertTrue(S::shouldSuppress($rCur, State::MODE_PRODUCTION, ['ZZZ'], $btCur));
 		$rCache = new Record(['context' => [], 'level' => 500, 'message' => 'Request content type must be application/json']); /** @var Record $rCache */
-		$btCache = [['class' => 'Magento\\GraphQLCache\\Controller\\Plugin\\GraphQL', 'function' => 'beforeDispatch']]; /** @var array $btCache */
+		$btCache = [['class' => GraphQlCachePlugin::class, 'function' => 'beforeDispatch']]; /** @var array $btCache */
 		self::assertTrue(S::shouldSuppress($rCache, State::MODE_PRODUCTION, [''], $btCache));
 		$rDb = new Record(['context' => [], 'level' => 400, 'message' => 'SQLSTATE[HY000]: General error']); /** @var Record $rDb */
 		self::assertFalse(S::shouldSuppress($rDb, State::MODE_PRODUCTION, [''], $btStore));
-		$btOther = [['class' => 'Magento\\Catalog\\Model\\Product', 'function' => 'load']]; /** @var array $btOther */
+		$btOther = [['class' => Product::class, 'function' => 'load']]; /** @var array $btOther */
 		self::assertFalse(S::shouldSuppress($rStore, State::MODE_PRODUCTION, [''], $btOther));
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -129,17 +112,13 @@ final class GraphQL extends _P {
 		$r = new Record(['context' => ['exception' => new GqlError('Syntax Error')], 'level' => 400, 'message' => 'Syntax Error']); /** @var Record $r */
 		self::assertFalse(S::shouldSuppress($r, State::MODE_PRODUCTION, [$ssti], []));
 		$rStore = new Record(['context' => [], 'level' => 400, 'message' => "The store that was requested wasn't found."]); /** @var Record $rStore */
-		$btStore = [['class' => 'Magento\\StoreGraphQL\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
+		$btStore = [['class' => StoreProcessor::class, 'function' => 'processHeaderValue']]; /** @var array $btStore */
 		self::assertFalse(S::shouldSuppress($rStore, State::MODE_PRODUCTION, ['<?php system("id"); ?>'], $btStore));
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -153,30 +132,23 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
 	function t07():void {
-		$rStore = new Record(['context' => [], 'level' => 400, 'message' => "The store that was requested wasn't found."]); /** @var Record $rStore */
-		$btStore = [['class' => 'Magento\\StoreGraphQl\\Controller\\HttpHeaderProcessor\\StoreProcessor', 'function' => 'processHeaderValue']]; /** @var array $btStore */
-		self::assertTrue(S::shouldSuppress($rStore, State::MODE_PRODUCTION, ['bad'], $btStore));
-		$rCur = new Record(['context' => [], 'level' => 300, 'message' => 'Currency not allowed for store default']); /** @var Record $rCur */
-		$btCur = [['class' => 'Magento\\DirectoryGraphQl\\Controller\\HttpHeaderProcessor\\CurrencyProcessor', 'function' => 'processHeaderValue']]; /** @var array $btCur */
-		self::assertTrue(S::shouldSuppress($rCur, State::MODE_PRODUCTION, ['ZZZ'], $btCur));
 		$rCache = new Record(['context' => [], 'level' => 500, 'message' => 'Syntax Error: Expected Name']); /** @var Record $rCache */
-		$btCache = [['class' => 'Magento\\GraphQlCache\\Controller\\Plugin\\GraphQl', 'function' => 'beforeDispatch']]; /** @var array $btCache */
-		self::assertTrue(S::shouldSuppress($rCache, State::MODE_PRODUCTION, [''], $btCache));
-		$btLower = [['class' => 'magento\\graphqlcache\\controller\\plugin\\graphql', 'function' => 'beforedispatch']]; /** @var array $btLower */
+		$btLower = [['class' => strtolower(GraphQlCachePlugin::class), 'function' => 'beforedispatch']]; /** @var array $btLower */
 		self::assertTrue(S::shouldSuppress($rCache, State::MODE_PRODUCTION, [''], $btLower));
+		$btUpper = [['class' => strtoupper(CurrencyProcessor::class), 'function' => 'PROCESSHEADERVALUE']]; /** @var array $btUpper */
+		$rCur = new Record(['context' => [], 'level' => 300, 'message' => 'Currency not allowed for store default']); /** @var Record $rCur */
+		self::assertTrue(S::shouldSuppress($rCur, State::MODE_PRODUCTION, ['ZZZ'], $btUpper));
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -195,9 +167,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -216,14 +187,13 @@ final class GraphQL extends _P {
 		self::assertArrayNotHasKey('cookie', $ctx);
 		self::assertArrayNotHasKey('token', $ctx);
 		self::assertSame('/graphql', $ctx['uri']);
-		self::assertFalse(strpos($json, "\n"));
-		self::assertFalse(strpos($json, 'secret'));
+		self::assertFalse(df_contains($json, "\n"));
+		self::assertFalse(df_contains($json, 'secret'));
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -251,13 +221,12 @@ final class GraphQL extends _P {
 		self::assertTrue(S::logInfo("err\nline", ['code' => 400], $cache, $writer));
 		self::assertCount(1, $lines);
 		self::assertFalse($nested);
-		self::assertFalse(strpos($lines[0], "\n"));
+		self::assertFalse(df_contains($lines[0], "\n"));
 	}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @test
 	 */
 	#[Test]
@@ -281,8 +250,8 @@ final class GraphQL extends _P {
 		self::assertArrayHasKey('msg', $ctx);
 		self::assertSame('front', $ctx['src']);
 		$prev = [
-			'DF_GRAPHQL_DEBUG_TOKEN' => array_key_exists('DF_GRAPHQL_DEBUG_TOKEN', $_SERVER) ? $_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] : null
-			,'HTTP_X_DF_GRAPHQL_DEBUG' => array_key_exists('HTTP_X_DF_GRAPHQL_DEBUG', $_SERVER) ? $_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] : null
+			'DF_GRAPHQL_DEBUG_TOKEN' => dfa($_SERVER, 'DF_GRAPHQL_DEBUG_TOKEN')
+			,'HTTP_X_DF_GRAPHQL_DEBUG' => dfa($_SERVER, 'HTTP_X_DF_GRAPHQL_DEBUG')
 		]; /** @var array(string => mixed) $prev */
 		$_SERVER['DF_GRAPHQL_DEBUG_TOKEN'] = 't-sup';
 		$_SERVER['HTTP_X_DF_GRAPHQL_DEBUG'] = 't-sup';
@@ -299,9 +268,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \Df\Core\TestCase::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
@@ -309,16 +277,15 @@ final class GraphQL extends _P {
 	protected function setUp():void {}
 
 	/**
-	 * 2026-12-29
-	 * "Add production GraphQL diagnostics and fix STRING_RULES casing":
-	 * https://github.com/mage2pro/core/issues/508
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::t10()
 	 * @param array(string => string) $store
 	 * @return ICache&Stub
 	 */
 	private function _makeMemCache(array &$store):ICache {
 		$c = self::createStub(ICache::class); /** @var ICache&Stub $c */
-		$c->method('load')->willReturnCallback(function(string $k) use(&$store) {return array_key_exists($k, $store) ? $store[$k] : false;});
+		$c->method('load')->willReturnCallback(function(string $k) use(&$store) {return dfa($store, $k, false);});
 		$c->method('save')->willReturnCallback(function(string $v, string $k) use(&$store):bool {
 			$store[$k] = $v;
 			return true;
@@ -327,9 +294,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @override
 	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
 	 * @used-by \PHPUnit\Framework\TestSuite::run()
@@ -337,9 +303,9 @@ final class GraphQL extends _P {
 	static function setUpBeforeClass():void {
 		if (!self::$_loaded) {
 			self::$_loaded = true;
-			$base = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR; /** @var string $base */
+			$base = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR; /** @var string $base */
 			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
+				if (df_starts_with($c, 'Df\\')) {
 					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
 					if (is_file($f)) {
 						require_once $f;
@@ -350,9 +316,8 @@ final class GraphQL extends _P {
 	}
 
 	/**
-	 * 2026-12-27
-	 * "Handle client-safe GraphQL 4xx errors without production log storms":
-	 * https://github.com/mage2pro/core/issues/492
+	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
+	 * https://github.com/mage2pro/core/issues/512
 	 * @used-by self::setUpBeforeClass()
 	 * @var bool
 	 */
