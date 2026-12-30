@@ -19,6 +19,7 @@
  * dfa_unique_fast(array(1, 2, null,  2, 3)) вернёт тот же результат array(1, 2, 3).
  * http://3v4l.org/uvJoI
  * По этой причине добавил оператор @ перед @uses array_flip()
+ * @used-by Df\Catalog\Plugin\Model\ResourceModel\Product\Image::afterGetRelatedWebsiteIds()
  * @param array(int|string => int|string) $a
  * @return array(int|string => int|string)
  */

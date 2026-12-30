@@ -51,6 +51,7 @@ final class Image {
 	 * @used-by \Df\Catalog\Test\Plugin\Model\ResourceModel\Product\Image::t03()
 	 * @used-by \Df\Catalog\Test\Plugin\Model\ResourceModel\Product\Image::t04()
 	 * @used-by \Df\Catalog\Test\Plugin\Model\ResourceModel\Product\Image::t05()
+	 * @used-by \Df\Catalog\Test\Plugin\Model\ResourceModel\Product\Image::t07()
 	 * @used-by Catalog/etc/di.xml
 	 * @param object $sb
 	 * @param int[] $r
@@ -84,7 +85,10 @@ final class Image {
 				->where('images.disabled = 0')
 				->where('images.value = ?', $filepath)
 			; /** @var Select $select */
-			$r = array_values(array_unique(array_map('intval', $conn->fetchCol($select))));
+			# 2026-12-30
+			# "Reuse df_int_simple() and df_sort() in Catalog Image plugin":
+			# https://github.com/mage2pro/core/issues/513
+			$r = dfa_unique_fast(df_int_simple(df_clean($conn->fetchCol($select))));
 			sort($r);
 		}
 		return $r;

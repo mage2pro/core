@@ -43,6 +43,7 @@ function df_int($v, bool $allowNull = true) {/** @var int|int[] $r */
  * @see dfa_key_int()
  * @used-by df_fetch_col_int()
  * @used-by df_products_update()
+ * @used-by Df\Catalog\Plugin\Model\ResourceModel\Product\Image::afterGetRelatedWebsiteIds()
  * @used-by Dfe\Color\Plugin\Swatches\Block\Adminhtml\Attribute\Edit\Options\Visual::afterGetJsonConfig()
  * @return int[]
  */

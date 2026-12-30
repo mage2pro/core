@@ -122,6 +122,20 @@ final class Image extends _P {
 
 	/**
 	 * 2026-12-30
+	 * "Reuse df_int_simple() and df_sort() in Catalog Image plugin":
+	 * https://github.com/mage2pro/core/issues/513
+	 * @test
+	 */
+	#[Test]
+	function t07():void {
+		$wheres = []; /** @var array<int, array{0: string, 1: mixed}> $wheres */
+		$joins = []; /** @var string[] $joins */
+		$p = $this->_pluginWithRows(['10', '', null, '2', '1', '1'], $wheres, $joins); /** @var Plugin $p */
+		self::assertSame([1, 2, 10], $p->afterGetRelatedWebsiteIds(new \stdClass, [], '/f/u/img.png'));
+	}
+
+	/**
+	 * 2026-12-30
 	 * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
 	 * https://github.com/mage2pro/core/issues/511
 	 * @override
@@ -166,6 +180,7 @@ final class Image extends _P {
 	 * @used-by self::t02()
 	 * @used-by self::t03()
 	 * @used-by self::t05()
+	 * @used-by self::t07()
 	 * @param string[] $rows
 	 * @param array<int, array{0: string, 1: mixed}> $wheres
 	 * @param string[] $joins
