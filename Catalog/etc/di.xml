@@ -10,4 +10,13 @@
 			name='Df\Catalog\Plugin\Model\Indexer\Product\Flat\State' type='Df\Catalog\Plugin\Model\Indexer\Product\Flat\State'
 		/>
 	</type>
+<!-- 2026-12-30
+"Preserve website IDs for hidden product gallery images on Magento 2.4.9":
+https://github.com/mage2pro/core/issues/511 -->
+	<type name='Magento\Catalog\Model\ResourceModel\Product\Image'>
+		<plugin
+			name='Df\Catalog\Plugin\Model\ResourceModel\Product\Image'
+			type='Df\Catalog\Plugin\Model\ResourceModel\Product\Image'
+		/>
+	</type>
 </config>
