@@ -2,6 +2,8 @@
 namespace Df\Sentry;
 use Df\Core\Exception as DFE;
 use Magento\Framework\App\ErrorHandler;
+use Magento\Framework\App\Request\Http as HttpReq;
+use Magento\Framework\App\RequestInterface as IReq;
 use \Throwable as Th; # 2023-08-03 "Treat `\Throwable` similar to `\Exception`": https://github.com/mage2pro/core/issues/311
 final class Client {
 	/**
@@ -55,7 +57,7 @@ final class Client {
 	 * @used-by df_sentry_m()
 	 * @used-by \Dfe\CheckoutCom\Controller\Index\Index::webhook()
 	 * @used-by \Df\Payment\W\Handler::log()
-	 * @param array(string => mixed) $data
+	 * @param array(string => mixed) $d
 	 */
 	function user(array $d, bool $merge = true):void {
 		$this->_context->user = $d + (!$merge || !$this->_context->user ? [] : $this->_context->user);
@@ -71,9 +73,11 @@ final class Client {
 	function captureException(Th $t, array $data):void {
 		$tOriginal = $t; /** @var Th $tOriginal */
 		do {
-			$isDFE = $t instanceof DFE; /** @var bool $isDFE */
+			# 2026-12-31
+			# "Fix non-Yoda comparisons and @var placement in Sentry Client":
+			# https://github.com/mage2pro/core/issues/524
 			$dataI = [
-				'type' => $isDFE ? $t->sentryType() : get_class($t)
+				'type' => $t instanceof DFE ? $t->sentryType() : get_class($t)
 				,'value' => $this->serializer->serialize(df_xtsd($t))
 			];
 			$trace = $t->getTrace();
@@ -110,7 +114,10 @@ final class Client {
 		foreach ($_SERVER as $key => $value) {
 			if (0 === strpos($key, 'HTTP_')) {
 				$headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))))] = $value;
-			} elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH']) && $value !== '') {
+			# 2026-12-31
+			# "Fix non-Yoda comparisons and @var placement in Sentry Client":
+			# https://github.com/mage2pro/core/issues/524
+			} elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH']) && '' !== $value) {
 				$headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', $key))))] = $value;
 			}
 		}
@@ -121,7 +128,11 @@ final class Client {
 		];
 		# dont set this as an empty array as PHP will treat it as a numeric array
 		# instead of a mapping which goes against the defined Sentry spec
-		if (!empty($post = df_request_o()->getPost()->toArray())) {
+		# 2026-12-31
+		# "Fix non-Yoda comparisons and @var placement in Sentry Client":
+		# https://github.com/mage2pro/core/issues/524
+		$req = df_request_o(); /** @var IReq|HttpReq $req */
+		if ($req instanceof HttpReq && !empty($post = $req->getPost()->toArray())) {
 			$result['data'] = $post;
 		}
 		# 2017-01-03 Отсюда куки тоже нужно удалить, потому что Sentry пытается их отсюда взять.
@@ -138,8 +149,11 @@ final class Client {
 	 * @return array|array[]|null[]
 	 */
 	private function get_user_data():array {
-		$user = $this->_context->user;
-		if ($user === null) {
+		# 2026-12-31
+		# "Fix non-Yoda comparisons and @var placement in Sentry Client":
+		# https://github.com/mage2pro/core/issues/524
+		$user = $this->_context->user; /** @var array|null $user */
+		if (null === $user) {
 			if (!function_exists('session_id') || !session_id()) {
 				return [];
 			}
@@ -296,7 +310,7 @@ final class Client {
 	/**
 	 * 2020-06-27
 	 * @used-by self::send_http()
-	 * @return array(string => mixed)
+	 * @return array(int => mixed)
 	 */
 	private function get_curl_options():array {
 		$r = [
@@ -309,15 +323,17 @@ final class Client {
 			,CURLOPT_USERAGENT => $this->getUserAgent()
 			,CURLOPT_VERBOSE => false
 		];
-		/** @var int $t */
+		# 2026-12-31
+		# "Fix non-Yoda comparisons and @var placement in Sentry Client":
+		# https://github.com/mage2pro/core/issues/524
 		if (!defined('CURLOPT_TIMEOUT_MS')) {
 			# fall back to the lower-precision timeout.
-			$t = 2;
+			$t = 2; /** @var int $t */
 			$r += [CURLOPT_CONNECTTIMEOUT => $t, CURLOPT_TIMEOUT => $t];
 		}
 		else {
 			# MS is available in curl >= 7.16.2
-			$t = 2000;
+			$t = 2000; /** @var int $t */
 			# some versions of PHP 5.3 don't have this defined correctly
 			if (!defined('CURLOPT_CONNECTTIMEOUT_MS')) {
 				//see http://stackoverflow.com/questions/9062798/php-curl-timeout-is-not-working/9063006#9063006
