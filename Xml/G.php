@@ -35,7 +35,7 @@ final class G {
 	/**
 	 * @used-by self::i()
 	 * @used-by self::importArray()
-	 * @param array(string => string) $atts
+	 * @param array(string => string) $aa
 	 */
 	private function addAttributes(array $aa):void {
 		foreach ($aa as $k => $v) {/** @var string $k */ /** @var mixed $v */
@@ -79,8 +79,11 @@ final class G {
 				 *			</Txn>
 				 *		</TxnList>
 				 *	</Payment>
+				 * 2026-12-31
+				 * "Fix PHPDoc annotations and nested addChildX argument in Xml G":
+				 * https://github.com/mage2pro/core/issues/525
 				 */
-				$this->addChildX($v);
+				$this->addChildX($v->_x);
 			}
 			elseif (!is_array($v)) {
 				$this->importString($key, $v, $wrapInCData);
@@ -98,8 +101,10 @@ final class G {
 				; /** @var self $childNode */
 				$childData = $v; /** @var array|null $childData */
 				# Данный программный код позволяет импортировать атрибуты тэгов
-				/** @var array(string => string)|null $attributes $attributes */
-				$attributes = dfa($v, self::ATTR);
+				# 2026-12-31
+				# "Fix PHPDoc annotations and nested addChildX argument in Xml G":
+				# https://github.com/mage2pro/core/issues/525
+				$attributes = dfa($v, self::ATTR); /** @var array(string => string)|null $attributes */
 				if (!is_null($attributes)) {
 					$childNode->addAttributes(df_assert_array($attributes));
 					# Если $v содержит атрибуты,
@@ -321,6 +326,7 @@ final class G {
 	 * @used-by self::addAttribute()
 	 * @used-by self::addChild()
 	 * @used-by self::cdata()
+	 * @used-by self::importArray()
 	 * @used-by self::importString()
 	 * @var X
 	 */
