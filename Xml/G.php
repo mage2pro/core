@@ -193,7 +193,7 @@ final class G {
 	}
 
 	/**
-	 * @uses \SimpleXMLElement::addChild() создаёт и возвращает не просто SimpleXMLElement, как говорит документация,
+	 * @uses X::addChild() создаёт и возвращает не просто SimpleXMLElement, как говорит документация,
 	 * а объект класса родителя.
 	 * 2022-11-15
 	 * 1) `static` as a return type is not supported by PHP < 8: https://github.com/mage2pro/core/issues/168#user-content-static
