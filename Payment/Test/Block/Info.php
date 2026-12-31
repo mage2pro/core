@@ -151,17 +151,23 @@ final class Info extends _P {
 	 * 2026-12-28
 	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
 	 * https://github.com/mage2pro/core/issues/496
+	 * 2026-12-31
+	 * "Remove obsolete setUpBeforeClass preloading walls in Payment tests":
+	 * https://github.com/mage2pro/core/issues/521
 	 * @used-by self::tearDown()
 	 */
-	private static function clearOm():void {Cl::bind(function():void {OM::$_instance = null;}, null, OM::class)();}
+	private static function clearOm():void {Cl::bind(function($v):void {$p = '_instance'; OM::$$p = $v;}, null, OM::class)(null);}
 	/**
 	 * 2026-12-28
 	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
 	 * https://github.com/mage2pro/core/issues/496
+	 * 2026-12-31
+	 * "Remove obsolete setUpBeforeClass preloading walls in Payment tests":
+	 * https://github.com/mage2pro/core/issues/521
 	 * @used-by self::setUp()
 	 * @return IOM|null
 	 */
-	private static function readOm() {return Cl::bind(function() {return OM::$_instance;}, null, OM::class)();}
+	private static function readOm() {return Cl::bind(function() {$p = '_instance'; return OM::$$p;}, null, OM::class)();}
 	/**
 	 * 2026-12-28
 	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
@@ -171,24 +177,4 @@ final class Info extends _P {
 	 * @var IOM|null
 	 */
 	private $_prevOm;
-	/**
-	 * 2026-12-28
-	 * "Document Df\Payment\Block\Info::m() MethodInterface return contract":
-	 * https://github.com/mage2pro/core/issues/496
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestCase::run()
-	 */
-	static function setUpBeforeClass():void {
-		class_exists(B::class);
-		class_exists(Context::class);
-		class_exists(M::class);
-		class_exists(OM::class);
-		class_exists(RequestHttp::class);
-		class_exists(State::class);
-		interface_exists(II::class);
-		interface_exists(IM::class);
-		interface_exists(IOM::class);
-		interface_exists(IRequest::class);
-	}
 }

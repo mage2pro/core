@@ -254,7 +254,10 @@ final class Method extends _P {
 				OM::setInstance($this->_prevOm);
 			}
 			else {
-				Cl::bind(function():void {OM::$_instance = null;}, null, OM::class)();
+				# 2026-12-31
+				# "Remove obsolete setUpBeforeClass preloading walls in Payment tests":
+				# https://github.com/mage2pro/core/issues/521
+				Cl::bind(function($v):void {$p = '_instance'; OM::$$p = $v;}, null, OM::class)(null);
 			}
 			$this->_omBound = false;
 			$this->_prevOm = null;
@@ -268,7 +271,10 @@ final class Method extends _P {
 	 * @used-by self::t09()
 	 */
 	private function bindFrontendOm():void {
-		$this->_prevOm = Cl::bind(function() {return OM::$_instance;}, null, OM::class)();
+		# 2026-12-31
+		# "Remove obsolete setUpBeforeClass preloading walls in Payment tests":
+		# https://github.com/mage2pro/core/issues/521
+		$this->_prevOm = Cl::bind(function() {$p = '_instance'; return OM::$$p;}, null, OM::class)();
 		$this->_omBound = true;
 		$st = self::createStub(State::class); /** @var State&Stub $st */
 		$st->method('getAreaCode')->willReturn(Area::AREA_FRONTEND);
@@ -327,26 +333,4 @@ final class Method extends _P {
 	 * @var IOM|null
 	 */
 	private $_prevOm;
-
-	/**
-	 * 2026-12-27
-	 * "Harden Df\Payment\Method::setInfoInstance() singleton store reset":
-	 * https://github.com/mage2pro/core/issues/494
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestCase::run()
-	 */
-	static function setUpBeforeClass():void {
-		class_exists(M::class);
-		class_exists(O::class);
-		class_exists(OM::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
-		class_exists(OP::class);
-		class_exists(Q::class);
-		class_exists(QP::class);
-		class_exists(RequestHttp::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
-		class_exists(State::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
-		interface_exists(II::class);
-		interface_exists(IOM::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
-		interface_exists(IRequest::class); # 2026-12-29 https://github.com/mage2pro/core/issues/504
-	}
 }
