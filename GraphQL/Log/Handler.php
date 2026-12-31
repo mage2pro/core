@@ -46,18 +46,12 @@ final class Handler extends _P {
 	 * @used-by \Df\GraphQL\Test\Log\Handler::t10()
 	 */
 	static function allowRateLimitedInfo(?ICache $cache = null, ?int $now = null):bool {return df_try(function() use($cache, $now):bool {
-		$r = false; /** @var bool $r */
+		$ts = null !== $now ? $now : time(); /** @var int $ts */
 		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
 		# https://github.com/mage2pro/core/issues/519
-		$c = null !== $cache ? $cache : (null !== self::$INFO_CACHE ? self::$INFO_CACHE : df_cache()); /** @var ICache|Cache $c */
-		$ts = null !== $now ? $now : time(); /** @var int $ts */
-		$key = self::RATE_LIMIT_PREFIX . (int)floor($ts / self::RATE_LIMIT_TTL); /** @var string $key */
-		$raw = $c->load($key); /** @var string|false $raw */
-		$n = false === $raw ? 0 : (int)$raw; /** @var int $n */
-		if (self::RATE_LIMIT_MAX > $n) {
-			$r = false !== $c->save((string)($n + 1), $key, [], self::RATE_LIMIT_TTL);
-		}
-		return $r;
+		return self::bumpRateLimit(
+			self::infoCache($cache), self::RATE_LIMIT_PREFIX . (int)floor($ts / self::RATE_LIMIT_TTL)
+		);
 	}, false);}
 
 	/**
@@ -135,6 +129,16 @@ final class Handler extends _P {
 		}
 		return $r;
 	}
+
+	/**
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
+	 * @used-by self::allowRateLimitedInfo()
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t12()
+	 */
+	static function infoCache(?ICache $cache = null):ICache {return
+		null !== $cache ? $cache : (null !== self::$INFO_CACHE ? self::$INFO_CACHE : df_cache())
+	;}
 
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
@@ -287,6 +291,7 @@ final class Handler extends _P {
 	 * https://github.com/mage2pro/core/issues/512
 	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
 	 * https://github.com/mage2pro/core/issues/519
+	 * @used-by \Df\GraphQL\Test\Log\Handler::t12()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_withNullSinks()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t10()
 	 * @return mixed
@@ -301,6 +306,21 @@ final class Handler extends _P {
 			self::$INFO_CACHE = $prevCache;
 			self::$INFO_WRITER = $prevWriter;
 		}
+	}
+
+	/**
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
+	 * @used-by self::allowRateLimitedInfo()
+	 */
+	private static function bumpRateLimit(ICache $c, string $key):bool {
+		$r = false; /** @var bool $r */
+		$raw = $c->load($key); /** @var string|false $raw */
+		$n = false === $raw ? 0 : (int)$raw; /** @var int $n */
+		if (self::RATE_LIMIT_MAX > $n) {
+			$r = false !== $c->save((string)($n + 1), $key, [], self::RATE_LIMIT_TTL);
+		}
+		return $r;
 	}
 
 	/**
@@ -547,7 +567,7 @@ final class Handler extends _P {
 	 * https://github.com/mage2pro/core/issues/512
 	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
 	 * https://github.com/mage2pro/core/issues/519
-	 * @used-by self::allowRateLimitedInfo()
+	 * @used-by self::infoCache()
 	 * @used-by self::withInfoSink()
 	 * @var ICache|Cache|null
 	 */

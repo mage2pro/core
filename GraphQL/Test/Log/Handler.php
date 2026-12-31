@@ -272,6 +272,22 @@ final class Handler extends _P {
 	}
 
 	/**
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
+	 * @test
+	 */
+	#[Test]
+	function t12():void {
+		$c1 = self::createStub(ICache::class); /** @var ICache&Stub $c1 */
+		$c2 = self::createStub(ICache::class); /** @var ICache&Stub $c2 */
+		self::assertSame($c1, S::infoCache($c1));
+		S::withInfoSink($c2, null, function() use($c1, $c2):void {
+			self::assertSame($c2, S::infoCache());
+			self::assertSame($c1, S::infoCache($c1));
+		});
+	}
+
+	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
