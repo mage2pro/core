@@ -116,6 +116,7 @@ final class CheckoutSuccess extends _P {
 	 */
 	private function bindSession($o, ILayout $layout):void {
 		$sess = new class($o) extends Session {
+			/** @param O|null $o */
 			function __construct($o) {$this->_o = $o;}
 			/**
 			 * @override
