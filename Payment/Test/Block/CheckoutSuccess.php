@@ -117,8 +117,19 @@ final class CheckoutSuccess extends _P {
 	private function bindSession($o, ILayout $layout):void {
 		$sess = new class($o) extends Session {
 			function __construct($o) {$this->_o = $o;}
+			/**
+			 * @override
+			 * @see Session::getLastRealOrder()
+			 * @used-by CS::order()
+			 */
 			function getLastRealOrder() {return $this->_o;}
+			/**
+			 * @override
+			 * @see Session::getLastRealOrderId()
+			 * @used-by CS::order()
+			 */
 			function getLastRealOrderId():?string {return null !== $this->_o ? '000000001' : null;}
+			/** @var O|null */
 			private $_o;
 		};
 		$om = self::createStub(IOM::class); /** @var IOM&Stub $om */
