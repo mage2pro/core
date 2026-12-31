@@ -79,43 +79,8 @@ final class Record extends _P {
 	 * "Use native instanceof in Df\Framework\Log\Record::__construct() without ObjectManager lookup":
 	 * https://github.com/mage2pro/core/issues/500
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
-
-	/**
-	 * 2026-12-29
-	 * "Use native instanceof in Df\Framework\Log\Record::__construct() without ObjectManager lookup":
-	 * https://github.com/mage2pro/core/issues/500
-	 * 2026-12-29
-	 * "Place non-static methods before static methods across all mage2pro/core classes":
-	 * https://github.com/mage2pro/core/issues/505
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-29
-	 * "Use native instanceof in Df\Framework\Log\Record::__construct() without ObjectManager lookup":
-	 * https://github.com/mage2pro/core/issues/500
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
-	 */
-	private static $_loaded = false;
 }
