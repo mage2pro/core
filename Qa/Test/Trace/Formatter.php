@@ -10,7 +10,6 @@ use Df\Qa\Trace\Formatter as F;
 # https://github.com/mage2pro/core/issues/514
 use Df\Qa\Trace\Frame;
 use Df\Sentry\Client as Sentry;
-use Magento\Framework\App\Filesystem\DirectoryList as DL;
 use Magento\Framework\App\ObjectManager as OM;
 use Magento\Framework\App\ProductMetadataInterface as IMetadata;
 use Magento\Framework\App\ScopeInterface as IScope;
@@ -128,8 +127,11 @@ final class Formatter extends _P {
 		$mm = self::createStub(MM::class); /** @var MM&Stub $mm */
 		$mm->method('isEnabled')->willReturn(true);
 		$reader = self::createStub(Reader::class); /** @var Reader&Stub $reader */
+		# 2026-12-31
+		# "Refactor Qa Trace Formatter test to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/523
 		$reader->method('getModuleDir')->willReturnCallback(function(string $type, string $m):string {return
-			dirname(__DIR__, 3) . '/' . substr($m, 3) . ('' === $type ? '' : "/$type")
+			df_cc_path(dirname(__DIR__, 3), df_trim_text_left($m, 'Df_'), $type)
 		;});
 		$scope = self::createStub(IScope::class); /** @var IScope&Stub $scope */
 		$scope->method('getCode')->willReturn('default');
@@ -176,9 +178,12 @@ final class Formatter extends _P {
 	 * 2026-12-28
 	 * "Isolate Df\Qa\Test\Trace\Formatter from live var/log/mage2.pro":
 	 * https://github.com/mage2pro/core/issues/498
+	 * 2026-12-31
+	 * "Refactor Qa Trace Formatter test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/523
 	 * @used-by self::tearDown()
 	 */
-	private static function clearOm():void {Cl::bind(function():void {OM::$_instance = null;}, null, OM::class)();}
+	private static function clearOm():void {Cl::bind(function($v):void {$p = '_instance'; OM::$$p = $v;}, null, OM::class)(null);}
 
 	/**
 	 * 2026-12-28
@@ -188,7 +193,10 @@ final class Formatter extends _P {
 	 */
 	private static function offlineSentry():Sentry {
 		$r = new Sentry(0, '', '');
-		Cl::bind(function(Sentry $s):void {$s->_projectId = "0\n";}, null, Sentry::class)($r);
+		# 2026-12-31
+		# "Refactor Qa Trace Formatter test to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/523
+		Cl::bind(function(Sentry $s, $v):void {$p = '_projectId'; $s->$p = $v;}, null, Sentry::class)($r, "0\n");
 		return $r;
 	}
 
@@ -196,10 +204,13 @@ final class Formatter extends _P {
 	 * 2026-12-28
 	 * "Isolate Df\Qa\Test\Trace\Formatter from live var/log/mage2.pro":
 	 * https://github.com/mage2pro/core/issues/498
+	 * 2026-12-31
+	 * "Refactor Qa Trace Formatter test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/523
 	 * @used-by self::setUp()
 	 * @return IOM|null
 	 */
-	private static function readOm() {return Cl::bind(function() {return OM::$_instance;}, null, OM::class)();}
+	private static function readOm() {return Cl::bind(function() {$p = '_instance'; return OM::$$p;}, null, OM::class)();}
 
 	/**
 	 * 2026-12-28
@@ -221,31 +232,4 @@ final class Formatter extends _P {
 	 * @var array<int, array{0: string, 1: string}>
 	 */
 	private $_written = [];
-
-	/**
-	 * 2026-12-28
-	 * "Isolate Df\Qa\Test\Trace\Formatter from live var/log/mage2.pro":
-	 * https://github.com/mage2pro/core/issues/498
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestCase::run()
-	 */
-	static function setUpBeforeClass():void {
-		class_exists(DL::class);
-		class_exists(F::class);
-		class_exists(Filesystem::class);
-		class_exists(MM::class);
-		class_exists(OM::class);
-		class_exists(Reader::class);
-		class_exists(ScopeResolverPool::class);
-		class_exists(Sentry::class);
-		class_exists(T::class);
-		interface_exists(IDirRead::class);
-		interface_exists(IDirWrite::class);
-		interface_exists(IFileWrite::class);
-		interface_exists(IMetadata::class);
-		interface_exists(IOM::class);
-		interface_exists(IScope::class);
-		interface_exists(IScopeResolver::class);
-	}
 }
