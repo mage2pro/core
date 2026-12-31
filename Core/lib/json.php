@@ -16,6 +16,7 @@ function df_check_json($v):bool {return !is_null(@json_decode($v));}
  * 2016-08-19
  * @see json_decode() спокойно принимает не только строки, но и числа, а также true.
  * Наша функция возвращает true, если аргумент является именно строкой.
+ * @used-by Df\Backend\Block\Widget\Grid\Column\Renderer\Text::render()
  * @param mixed $v
  */
 function df_check_json_complex($v):bool {return is_string($v) && df_starts_with($v, '{') && df_check_json($v);}
@@ -44,6 +45,8 @@ function df_check_json_complex($v):bool {return is_string($v) && df_starts_with(
  * @used-by Df\API\Client::resJson()
  * @used-by Df\Config\Backend\Serialized::valueUnserialize()
  * @used-by Df\Config\Settings::json()
+ * @used-by Df\Core\Test\lib\json::t03()
+ * @used-by Df\Core\Test\lib\json::t04()
  * @used-by Df\Framework\Form\Element\Fieldset::v()
  * @used-by Dfe\GingerPaymentsBase\Api::req()
  * @used-by Dfe\GoogleFont\Fonts\Sprite::datumPoints()
@@ -78,7 +81,7 @@ function df_check_json_complex($v):bool {return is_string($v) && df_starts_with(
  * @return array|mixed|bool|null
  * @throws DFE
  */
-function df_json_decode($s, bool $throw = true) {/** @var mixed|bool|null $r */
+function df_json_decode($s, bool $throw = true, bool $assoc = true) {
 	# 2015-12-19 У PHP 7.0.1 декодировании пустой строки почему-то приводит к сбою: «Decoding failed: Syntax error».
 	# 2022-10-14
 	# «an empty string is no longer considered valid JSON»:
@@ -96,7 +99,10 @@ function df_json_decode($s, bool $throw = true) {/** @var mixed|bool|null $r */
 		# (модулем доставки «Деловые Линии»), и поэтому их нельзя так корёжить.
 		# Поэтому используем константу JSON_BIGINT_AS_STRING
 		# https://3v4l.org/vvFaF
-		$r = json_decode($s, true, 512, JSON_BIGINT_AS_STRING);
+		# 2026-12-31
+		# "Add compact and stdClass modes to df_json_encode and df_json_decode":
+		# https://github.com/mage2pro/core/issues/518
+		$r = json_decode($s, $assoc, 512, JSON_BIGINT_AS_STRING);
 		# 2016-10-28
 		# json_encode(null) возвращает строку 'null', а json_decode('null') возвращает null.
 		# Добавил проверку для этой ситуации, чтобы не считать её сбоем.
@@ -117,7 +123,7 @@ function df_json_decode($s, bool $throw = true) {/** @var mixed|bool|null $r */
  * @used-by df_dump_ds()
  * @return mixed
  */
-function df_json_dont_sort(F $f) {/** @var mixed $r */
+function df_json_dont_sort(F $f) {
 	$prev = J::bSort(); /** @var bool $prev */
 	J::bSort(false);
 	try {$r = $f();}
@@ -143,6 +149,8 @@ function df_json_dont_sort(F $f) {/** @var mixed $r */
  * @used-by Df\Backend\Block\Widget\Grid\Column\Renderer\Text::render()
  * @used-by Df\Config\Backend\Serialized::valueSerialize()
  * @used-by Df\Core\O::j()
+ * @used-by Df\Core\Test\lib\json::t01()
+ * @used-by Df\Core\Test\lib\json::t02()
  * @used-by Df\Framework\W\Result\Json::prepare()
  * @used-by Dfe\GingerPaymentsBase\Api::req()
  * @used-by Dfe\GoogleFont\Controller\Index\Index::execute()
@@ -169,10 +177,13 @@ function df_json_dont_sort(F $f) {/** @var mixed $r */
  * @used-by SayItWithAGift\Options\Frontend::_toHtml()
  * @used-by TFC\Core\Plugin\Catalog\Block\Product\View\GalleryOptions::afterGetOptionsJson()
  * @used-by vendor/wolfautoparts.com/filter/view/frontend/templates/sidebar.phtml
+ * 2026-12-31
+ * "Add compact and stdClass modes to df_json_encode and df_json_decode":
+ * https://github.com/mage2pro/core/issues/518
  * @param mixed $v
  */
-function df_json_encode($v, int $flags = 0):string {return json_encode(df_json_sort($v),
-	JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE | $flags
+function df_json_encode($v, int $flags = 0, bool $pretty = true):string {return (string)json_encode(df_json_sort($v),
+	($pretty ? JSON_PRETTY_PRINT : 0) | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | $flags
 );}
 
 /**
