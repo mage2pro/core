@@ -481,9 +481,9 @@ final class Client {
 	 * 2020-06-28
 	 * @used-by self::capture()
 	 * @used-by self::captureException()
-	 * @used-by \Df\Sentry\Trace::get_default_context()
-	 * @used-by \Df\Sentry\Trace::get_frame_context()
-	 * @used-by \Df\Sentry\Trace::info()
+	 * @used-by Trace::get_default_context()
+	 * @used-by Trace::get_frame_context()
+	 * @used-by Trace::info()
 	 */
 	const MESSAGE_LIMIT = 1024;
 }
