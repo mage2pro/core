@@ -311,6 +311,13 @@ final class FrontControllerInterface extends _P {
 		# https://github.com/mage2pro/core/issues/519
 		$logData = new class($seen) {
 			function __construct(array &$s) {$this->s = &$s;}
+			/**
+			 * @param mixed $req
+			 * @param array(string => mixed) $d
+			 * @param mixed $schema
+			 * @param mixed $r
+			 * @return array(string => int)
+			 */
 			function getLogData($req, array $d, $schema, $r):array {
 				$this->s['getLogData'] = [$req, $d, $schema, $r];
 				return ['httpResponseCode' => 400];
@@ -351,12 +358,14 @@ final class FrontControllerInterface extends _P {
 		# https://github.com/mage2pro/core/issues/519
 		$brokenData = new class($dataHit) {
 			function __construct(bool &$h) {$this->h = &$h;}
-			function getLogData($req, array $d, $schema, $r):array {$this->h = true; throw new \Error('X-Magento-Cache_Id typo');}
+			/** @return array(string => int) */
+			function getLogData():array {$this->h = true; throw new \Error('X-Magento-Cache_Id typo');}
 			/** @var bool */
 			public $h;
 		};
 		$okPool = new class {
-			function execute(array $d):void {}
+			/** @return void */
+			function execute():void {}
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
 		$actual = $this->_withNullSinks(function() use($brokenData, $okPool, $plugin, $ctrl, $res):IRes {
@@ -380,13 +389,15 @@ final class FrontControllerInterface extends _P {
 		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
 		$poolHit = false; /** @var bool $poolHit */
 		$okData = new class {
-			function getLogData($req, array $d, $schema, $r):array {return ['httpResponseCode' => 400];}
+			/** @return array(string => int) */
+			function getLogData():array {return ['httpResponseCode' => 400];}
 		};
 		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
 		# https://github.com/mage2pro/core/issues/519
 		$brokenPool = new class($poolHit) {
 			function __construct(bool &$h) {$this->h = &$h;}
-			function execute(array $d):void {$this->h = true; throw new RE('LoggerPool down');}
+			/** @return void */
+			function execute():void {$this->h = true; throw new RE('LoggerPool down');}
 			/** @var bool */
 			public $h;
 		};

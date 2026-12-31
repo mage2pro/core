@@ -7,29 +7,29 @@ use stdClass as SC;
 /**
  * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
  * https://github.com/mage2pro/core/issues/512
- * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::__construct()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
- * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
+ * @used-by Plugin\Framework\App\FrontControllerInterface::__construct()
+ * @used-by Test\EnvelopeValidator::t01()
+ * @used-by Test\EnvelopeValidator::t02()
+ * @used-by Test\EnvelopeValidator::t03()
+ * @used-by Test\EnvelopeValidator::t04()
+ * @used-by Test\EnvelopeValidator::t05()
+ * @used-by Test\EnvelopeValidator::t06()
+ * @used-by Test\EnvelopeValidator::t07()
+ * @used-by Test\EnvelopeValidator::t08()
  */
 final class EnvelopeValidator {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::__construct()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
+	 * @used-by Plugin\Framework\App\FrontControllerInterface::__construct()
+	 * @used-by Test\EnvelopeValidator::t01()
+	 * @used-by Test\EnvelopeValidator::t02()
+	 * @used-by Test\EnvelopeValidator::t03()
+	 * @used-by Test\EnvelopeValidator::t04()
+	 * @used-by Test\EnvelopeValidator::t05()
+	 * @used-by Test\EnvelopeValidator::t06()
+	 * @used-by Test\EnvelopeValidator::t07()
+	 * @used-by Test\EnvelopeValidator::t08()
 	 * @param string[] $passThroughContentTypes [optional]
 	 */
 	function __construct(?Cfg $cfg = null, array $passThroughContentTypes = ['multipart/form-data'], bool $allowBatch = false) {
@@ -43,15 +43,15 @@ final class EnvelopeValidator {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by \Df\GraphQL\Plugin\Framework\App\FrontControllerInterface::aroundDispatch()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t01()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t02()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t03()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t04()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t05()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
-	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
+	 * @used-by Plugin\Framework\App\FrontControllerInterface::aroundDispatch()
+	 * @used-by Test\EnvelopeValidator::t01()
+	 * @used-by Test\EnvelopeValidator::t02()
+	 * @used-by Test\EnvelopeValidator::t03()
+	 * @used-by Test\EnvelopeValidator::t04()
+	 * @used-by Test\EnvelopeValidator::t05()
+	 * @used-by Test\EnvelopeValidator::t06()
+	 * @used-by Test\EnvelopeValidator::t07()
+	 * @used-by Test\EnvelopeValidator::t08()
 	 * @return array(int|string)
 	 */
 	function validate(HttpReq $req):array {
