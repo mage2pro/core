@@ -12,8 +12,11 @@ use Magento\Sales\Model\Order\Payment as OP;
  * 2026-12-29
  * "Remove final modifier from Df\Payment\Block\CheckoutSuccess for Magento 2 DI Interceptor generation":
  * https://github.com/mage2pro/core/issues/510
- * @final Unable to use the PHP «final» keyword because of the M2 code generation.
- * @used-by Payment/view/frontend/layout/checkout_onepage_success.xml
+ * 2026-12-31
+ * "Fix @final wording and @used-by path in Payment CheckoutSuccess block":
+ * https://github.com/mage2pro/core/issues/520
+ * @final Unable to use the PHP «final» keyword here because of the M2 code generation.
+ * @used-by vendor/mage2pro/core/Payment/view/frontend/layout/checkout_onepage_success.xml
  */
 class CheckoutSuccess extends _P {
 	/**
