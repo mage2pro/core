@@ -448,6 +448,12 @@ final class Client {
 	 */
 	private $_projectId;
 
+	/**
+	 * @used-by self::__construct()
+	 * @used-by self::captureException()
+	 * @used-by self::sanitize()
+	 * @var Serializer
+	 */
 	private $serializer;
 
 	/**
@@ -463,7 +469,13 @@ final class Client {
 	 * @used-by df_sentry()
 	 */
 	const DEBUG = 'debug';
+	/**
+	 * @used-by self::capture()
+	 * @used-by self::captureException()
+	 * @used-by self::translateSeverity()
+	 */
 	const ERROR = 'error';
+	/** @used-by self::translateSeverity() */
 	const INFO = 'info';
 	/**
 	 * 2020-06-28
