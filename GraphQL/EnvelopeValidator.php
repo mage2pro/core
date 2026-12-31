@@ -16,7 +16,6 @@ use stdClass as SC;
  * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
  * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
  * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
- * @used-by GraphQL/etc/graphql/di.xml
  */
 final class EnvelopeValidator {
 	/**
@@ -31,7 +30,6 @@ final class EnvelopeValidator {
 	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t06()
 	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t07()
 	 * @used-by \Df\GraphQL\Test\EnvelopeValidator::t08()
-	 * @used-by GraphQL/etc/graphql/di.xml
 	 * @param string[] $passThroughContentTypes [optional]
 	 */
 	function __construct(?Cfg $cfg = null, array $passThroughContentTypes = ['multipart/form-data'], bool $allowBatch = false) {
@@ -184,13 +182,17 @@ final class EnvelopeValidator {
 		if ('' !== $trim) {
 			$c = $trim[0]; /** @var string $c */
 			if ('{' === $c) {
-				$data = json_decode($trim, false);
+				# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+				# https://github.com/mage2pro/core/issues/519
+				$data = df_json_decode($trim, false, false);
 				if (JSON_ERROR_NONE === json_last_error() && $data instanceof SC) {
 					$r = self::validateFields($data);
 				}
 			}
 			elseif ($this->_allowBatch && '[' === $c) {
-				$data = json_decode($trim, false);
+				# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+				# https://github.com/mage2pro/core/issues/519
+				$data = df_json_decode($trim, false, false);
 				if (JSON_ERROR_NONE === json_last_error() && is_array($data) && $data) {
 					$r = self::validateBatch($data);
 				}
@@ -274,7 +276,9 @@ final class EnvelopeValidator {
 			$r = [400, self::ERR_JSON]; /** @var array(int|string) $r */
 		}
 		else {
-			$v = json_decode($trim, false);
+			# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+			# https://github.com/mage2pro/core/issues/519
+			$v = df_json_decode($trim, false, false);
 			$r = JSON_ERROR_NONE !== json_last_error()
 				? [400, self::ERR_JSON]
 				: (self::isValidMap($v) ? [] : [400, $errMsg])

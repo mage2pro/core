@@ -1,10 +1,12 @@
 <?php
 # 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\GraphQL\Log;
+use Closure as F;
 use Df\Framework\Log\Handler as _P;
 use Df\Framework\Log\Record;
 use GraphQL\Error\ClientAware as CA;
 use Magento\DirectoryGraphQl\Controller\HttpHeaderProcessor\CurrencyProcessor;
+use Magento\Framework\App\Cache;
 use Magento\Framework\App\CacheInterface as ICache;
 use Magento\Framework\App\State;
 use Magento\GraphQlCache\Controller\Plugin\GraphQl as GraphQlCachePlugin;
@@ -22,8 +24,8 @@ final class Handler extends _P {
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
-	 * @see \Df\Framework\Log\Handler::_p()
-	 * @used-by \Df\Framework\Log\Handler::p()
+	 * @see _P::_p()
+	 * @used-by _P::p()
 	 */
 	protected function _p():bool {
 		$r = false; /** @var bool $r */
@@ -45,7 +47,9 @@ final class Handler extends _P {
 	 */
 	static function allowRateLimitedInfo(?ICache $cache = null, ?int $now = null):bool {return df_try(function() use($cache, $now):bool {
 		$r = false; /** @var bool $r */
-		$c = null !== $cache ? $cache : (null !== self::$_infoCache ? self::$_infoCache : df_cache()); /** @var ICache $c */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$c = null !== $cache ? $cache : (null !== self::$INFO_CACHE ? self::$INFO_CACHE : df_cache()); /** @var ICache|Cache $c */
 		$ts = null !== $now ? $now : time(); /** @var int $ts */
 		$key = self::RATE_LIMIT_PREFIX . (int)floor($ts / self::RATE_LIMIT_TTL); /** @var string $key */
 		$raw = $c->load($key); /** @var string|false $raw */
@@ -207,13 +211,15 @@ final class Handler extends _P {
 	 */
 	static function logInfo(string $msg, array $ctx = [], ?ICache $cache = null, ?callable $writer = null):bool {
 		$r = false; /** @var bool $r */
-		if (!self::$_inInfo) {
-			self::$_inInfo = true;
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		if (!self::$IN_INFO) {
+			self::$IN_INFO = true;
 			try {
 				if (self::allowRateLimitedInfo($cache)) {
 					$safe = self::buildContext($ctx + ['msg' => $msg]); /** @var array(string => mixed) $safe */
 					$line = str_replace(["\r", "\n"], ' ', gmdate('Y-m-d\TH:i:s\Z') . ' ' . self::encodeJson($safe)); /** @var string $line */
-					$w = null !== $writer ? $writer : self::$_infoWriter;
+					$w = null !== $writer ? $writer : self::$INFO_WRITER;
 					$r = df_try(function() use($line, $w):bool {
 						if (null !== $w) {
 							$w($line);
@@ -227,7 +233,7 @@ final class Handler extends _P {
 				}
 			}
 			finally {
-				self::$_inInfo = false;
+				self::$IN_INFO = false;
 			}
 		}
 		return $r;
@@ -279,19 +285,21 @@ final class Handler extends _P {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_withNullSinks()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t10()
 	 * @return mixed
 	 */
-	static function withInfoSink(?ICache $cache, ?callable $writer, \Closure $fn) {
-		$prevCache = self::$_infoCache; /** @var ICache|null $prevCache */
-		$prevWriter = self::$_infoWriter; /** @var callable|null $prevWriter */
-		self::$_infoCache = $cache;
-		self::$_infoWriter = $writer;
+	static function withInfoSink(?ICache $cache, ?callable $writer, F $fn) {
+		$prevCache = self::$INFO_CACHE; /** @var ICache|Cache|null $prevCache */
+		$prevWriter = self::$INFO_WRITER; /** @var callable|null $prevWriter */
+		self::$INFO_CACHE = $cache;
+		self::$INFO_WRITER = $writer;
 		try {return $fn();}
 		finally {
-			self::$_infoCache = $prevCache;
-			self::$_infoWriter = $prevWriter;
+			self::$INFO_CACHE = $prevCache;
+			self::$INFO_WRITER = $prevWriter;
 		}
 	}
 
@@ -330,7 +338,9 @@ final class Handler extends _P {
 		for ($i = 0; 2 > $i; $i++) {
 			$r = urldecode($r);
 			$r = (string)preg_replace_callback('/\\\\u([0-9a-fA-F]{4})/', function(array $m):string {
-				$d = json_decode('"\u' . $m[1] . '"');
+				# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+				# https://github.com/mage2pro/core/issues/519
+				$d = df_json_decode('"\u' . $m[1] . '"', false);
 				return is_string($d) ? $d : $m[0];
 			}, $r);
 		}
@@ -345,9 +355,11 @@ final class Handler extends _P {
 	 * @param array(string => mixed) $data
 	 */
 	private static function encodeJson(array $data):string {
-		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | (defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0); /** @var int $flags */
-		$r = json_encode($data, $flags);
-		return is_string($r) ? $r : '{}';
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$flags = defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0; /** @var int $flags */
+		$r = df_json_encode($data, $flags, false); /** @var string $r */
+		return '' !== $r ? $r : '{}';
 	}
 
 	/**
@@ -478,8 +490,10 @@ final class Handler extends _P {
 				$path = parse_url($r, PHP_URL_PATH);
 				$r = is_string($path) ? $path : '';
 			}
-			elseif ('ct' === $k && false !== ($pos = strpos($r, ';'))) {
-				$r = substr($r, 0, $pos);
+			elseif ('ct' === $k) {
+				# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+				# https://github.com/mage2pro/core/issues/519
+				$r = (string)df_first(df_csv_parse($r, ';'));
 			}
 			$r = (string)preg_replace('/bearer\s+\S+/i', '[redacted]', $r);
 			$r = trim((string)preg_replace('/[\x00-\x1F\x7F]+/', ' ', $r));
@@ -521,28 +535,34 @@ final class Handler extends _P {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by self::logInfo()
 	 * @var bool
 	 */
-	private static $_inInfo = false;
+	private static $IN_INFO = false;
 
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by self::allowRateLimitedInfo()
 	 * @used-by self::withInfoSink()
-	 * @var ICache|null
+	 * @var ICache|Cache|null
 	 */
-	private static $_infoCache;
+	private static $INFO_CACHE;
 
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by self::logInfo()
 	 * @used-by self::withInfoSink()
 	 * @var callable|null
 	 */
-	private static $_infoWriter;
+	private static $INFO_WRITER;
 
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":

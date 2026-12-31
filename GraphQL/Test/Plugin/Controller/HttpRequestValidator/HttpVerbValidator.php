@@ -5,6 +5,7 @@ use Df\Core\TestCase as _P;
 use Df\GraphQL\Plugin\Controller\HttpRequestValidator\HttpVerbValidator as Plugin;
 use Magento\Framework\App\HttpRequestInterface as IHttpReq;
 use Magento\Framework\App\Request\Http as HttpReq;
+use Magento\GraphQl\Controller\HttpRequestValidator\HttpVerbValidator as Sb;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 /**
@@ -20,10 +21,13 @@ final class HttpVerbValidator extends _P {
 	#[Test]
 	function t01():void {
 		$plugin = new Plugin; /** @var Plugin $plugin */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
 		foreach (['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT'] as $method) {/** @var string $method */
 			$req = $this->_makeReq(false, ['x'], $method); /** @var HttpReq&Stub $req */
 			$called = false; /** @var bool $called */
-			$plugin->aroundValidate(new \stdClass, function() use(&$called):void {$called = true;}, $req);
+			$plugin->aroundValidate($sb, function() use(&$called):void {$called = true;}, $req);
 			self::assertFalse($called);
 		}
 	}
@@ -36,10 +40,13 @@ final class HttpVerbValidator extends _P {
 	#[Test]
 	function t02():void {
 		$plugin = new Plugin; /** @var Plugin $plugin */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
 		foreach (['{__typename}', '', null] as $q) {
 			$req = $this->_makeReq(false, $q, 'GET'); /** @var HttpReq&Stub $req */
 			$seen = null; /** @var IHttpReq|null $seen */
-			$plugin->aroundValidate(new \stdClass, function(IHttpReq $r) use(&$seen):void {$seen = $r;}, $req);
+			$plugin->aroundValidate($sb, function(IHttpReq $r) use(&$seen):void {$seen = $r;}, $req);
 			self::assertSame($req, $seen);
 		}
 	}
@@ -52,9 +59,12 @@ final class HttpVerbValidator extends _P {
 	#[Test]
 	function t03():void {
 		$plugin = new Plugin; /** @var Plugin $plugin */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
 		$req = $this->_makeReq(true, ['x'], 'POST'); /** @var HttpReq&Stub $req */
 		$called = false; /** @var bool $called */
-		$plugin->aroundValidate(new \stdClass, function() use(&$called):void {$called = true;}, $req);
+		$plugin->aroundValidate($sb, function() use(&$called):void {$called = true;}, $req);
 		self::assertTrue($called);
 	}
 
@@ -66,9 +76,12 @@ final class HttpVerbValidator extends _P {
 	#[Test]
 	function t04():void {
 		$plugin = new Plugin; /** @var Plugin $plugin */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
 		$req = self::createStub(IHttpReq::class); /** @var IHttpReq&Stub $req */
 		$called = false; /** @var bool $called */
-		$plugin->aroundValidate(new \stdClass, function() use(&$called):void {$called = true;}, $req);
+		$plugin->aroundValidate($sb, function() use(&$called):void {$called = true;}, $req);
 		self::assertTrue($called);
 	}
 
@@ -76,7 +89,7 @@ final class HttpVerbValidator extends _P {
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
@@ -97,34 +110,4 @@ final class HttpVerbValidator extends _P {
 		$req->method('getParam')->willReturn($query);
 		return $req;
 	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 5) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (df_starts_with($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
-	 */
-	private static $_loaded = false;
 }

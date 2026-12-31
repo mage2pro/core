@@ -181,7 +181,9 @@ final class Handler extends _P {
 			,'token' => 'tok-1'
 			,'uri' => '/graphql?token=secret&query=1'
 		], ['HTTP_STORE' => "default\n", 'REMOTE_ADDR' => '127.0.0.1', 'REQUEST_METHOD' => 'POST']); /** @var array(string => mixed) $ctx */
-		$json = (string)json_encode($ctx, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); /** @var string $json */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$json = df_json_encode($ctx, 0, false); /** @var string $json */
 		self::assertLessThanOrEqual(512, strlen($json));
 		self::assertArrayNotHasKey('authorization', $ctx);
 		self::assertArrayNotHasKey('cookie', $ctx);
@@ -243,9 +245,11 @@ final class Handler extends _P {
 			,'REQUEST_METHOD' => 'POST'
 			,'REQUEST_URI' => '/' . str_repeat('u', 120)
 		]); /** @var array(string => mixed) $ctx */
-		$json = (string)json_encode($ctx, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); /** @var string $json */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$json = df_json_encode($ctx, 0, false); /** @var string $json */
 		self::assertLessThanOrEqual(512, strlen($json));
-		self::assertTrue(is_array(json_decode($json, true)));
+		self::assertTrue(is_array(df_json_decode($json, false)));
 		self::assertSame(400, $ctx['code']);
 		self::assertArrayHasKey('msg', $ctx);
 		self::assertSame('front', $ctx['src']);
@@ -271,7 +275,7 @@ final class Handler extends _P {
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
@@ -292,34 +296,4 @@ final class Handler extends _P {
 		});
 		return $c;
 	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (df_starts_with($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
-	 */
-	private static $_loaded = false;
 }

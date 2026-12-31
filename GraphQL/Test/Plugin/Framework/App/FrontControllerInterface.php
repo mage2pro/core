@@ -1,6 +1,7 @@
 <?php
 # 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\GraphQL\Test\Plugin\Framework\App;
+use Closure as F;
 use Df\Core\TestCase as _P;
 use Df\GraphQL\Log\Handler as GraphQLH;
 use Df\GraphQL\Plugin\Framework\App\FrontControllerInterface as Plugin;
@@ -9,6 +10,7 @@ use Magento\Framework\App\FrontControllerInterface as IFront;
 use Magento\Framework\App\Request\Http as HttpReq;
 use Magento\Framework\App\RequestInterface as IReq;
 use Magento\Framework\App\Response\Http as HttpRes;
+use Magento\Framework\App\ResponseInterface as IRes;
 use Magento\Framework\App\State;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -196,7 +198,9 @@ final class FrontControllerInterface extends _P {
 		});
 		self::assertSame('Invalid JSON in GraphQL request.', $captured['msg']);
 		self::assertSame(400, $captured['ctx']['code']);
-		self::assertLessThanOrEqual(512, strlen((string)json_encode($captured['ctx'])));
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		self::assertLessThanOrEqual(512, strlen(df_json_encode($captured['ctx'], 0, false)));
 	}
 
 	/**
@@ -216,15 +220,17 @@ final class FrontControllerInterface extends _P {
 		$cache->method('save')->willReturnCallback(function(string $v, string $k) use(&$store):bool {$store[$k] = $v; return true;});
 		$lines = []; /** @var string[] $lines */
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = Plugin::withTelemetry(null, null, function() use($cache, &$lines, $plugin, $ctrl, $res):HttpRes {
-			return GraphQLH::withInfoSink($cache, function(string $l) use(&$lines):void {$lines[] = $l;}, function() use($plugin, $ctrl, $res):HttpRes {
+		$actual = Plugin::withTelemetry(null, null, function() use($cache, &$lines, $plugin, $ctrl, $res):IRes {
+			return GraphQLH::withInfoSink($cache, function(string $l) use(&$lines):void {$lines[] = $l;}, function() use($plugin, $ctrl, $res):IRes {
 				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
 			});
-		}); /** @var HttpRes $actual */
+		}); /** @var IRes $actual */
 		self::assertSame($res, $actual);
 		self::assertCount(1, $lines);
 		self::assertFalse(df_contains($lines[0], "\n"));
-		$payload = json_decode((string)substr($lines[0], 21), true); /** @var array(string => mixed)|null $payload */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$payload = df_json_decode((string)substr($lines[0], 21), false); /** @var array(string => mixed)|null $payload */
 		self::assertTrue(is_array($payload));
 		self::assertSame(400, $payload['code']);
 		self::assertSame('Invalid JSON in GraphQL request.', $payload['msg']);
@@ -254,7 +260,9 @@ final class FrontControllerInterface extends _P {
 				$plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
 			});
 			self::assertSame(400, $ctxOut['code']);
-			self::assertFalse(df_contains((string)json_encode($ctxOut), 'dbg-secret-99'));
+			# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+			# https://github.com/mage2pro/core/issues/519
+			self::assertFalse(df_contains(df_json_encode($ctxOut, 0, false), 'dbg-secret-99'));
 		}
 		finally {
 			foreach ($prev as $k => $v) {
@@ -283,7 +291,9 @@ final class FrontControllerInterface extends _P {
 		});
 		self::assertSame(413, $ctxOut['code']);
 		self::assertSame(strlen($body), $ctxOut['len']);
-		self::assertLessThanOrEqual(512, strlen((string)json_encode($ctxOut)));
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		self::assertLessThanOrEqual(512, strlen(df_json_encode($ctxOut, 0, false)));
 	}
 
 	/**
@@ -297,26 +307,30 @@ final class FrontControllerInterface extends _P {
 		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
 		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
 		$seen = []; /** @var array(string => mixed) $seen */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
 		$logData = new class($seen) {
-			function __construct(array &$s) {$this->_s = &$s;}
+			function __construct(array &$s) {$this->s = &$s;}
 			function getLogData($req, array $d, $schema, $r):array {
-				$this->_s['getLogData'] = [$req, $d, $schema, $r];
+				$this->s['getLogData'] = [$req, $d, $schema, $r];
 				return ['httpResponseCode' => 400];
 			}
-			private $_s;
+			/** @var array(string => mixed) */
+			public $s;
 		};
 		$pool = new class($seen) {
-			function __construct(array &$s) {$this->_s = &$s;}
-			function execute(array $d):void {$this->_s['execute'] = $d;}
-			private $_s;
+			function __construct(array &$s) {$this->s = &$s;}
+			function execute(array $d):void {$this->s['execute'] = $d;}
+			/** @var array(string => mixed) */
+			public $s;
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
 		$req = $this->_makePostReq('{broken'); /** @var HttpReq&Stub $req */
-		$actual = $this->_withNullSinks(function() use($logData, $pool, $plugin, $ctrl, $res, $req):HttpRes {
-			return Plugin::withTelemetry($logData, $pool, function() use($plugin, $ctrl, $res, $req):HttpRes {
+		$actual = $this->_withNullSinks(function() use($logData, $pool, $plugin, $ctrl, $res, $req):IRes {
+			return Plugin::withTelemetry($logData, $pool, function() use($plugin, $ctrl, $res, $req):IRes {
 				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $req);
 			});
-		}); /** @var HttpRes $actual */
+		}); /** @var IRes $actual */
 		self::assertSame($res, $actual);
 		self::assertSame([$req, [], null, $res], $seen['getLogData']);
 		self::assertSame(['httpResponseCode' => 400], $seen['execute']);
@@ -333,20 +347,23 @@ final class FrontControllerInterface extends _P {
 		$res = $this->_makeExpectRes('Invalid JSON in GraphQL request.'); /** @var HttpRes&MockObject $res */
 		$logger = self::createStub(IL::class); /** @var IL&Stub $logger */
 		$dataHit = false; /** @var bool $dataHit */
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
 		$brokenData = new class($dataHit) {
-			function __construct(bool &$h) {$this->_h = &$h;}
-			function getLogData($req, array $d, $schema, $r):array {$this->_h = true; throw new \Error('X-Magento-Cache_Id typo');}
-			private $_h;
+			function __construct(bool &$h) {$this->h = &$h;}
+			function getLogData($req, array $d, $schema, $r):array {$this->h = true; throw new \Error('X-Magento-Cache_Id typo');}
+			/** @var bool */
+			public $h;
 		};
 		$okPool = new class {
 			function execute(array $d):void {}
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = $this->_withNullSinks(function() use($brokenData, $okPool, $plugin, $ctrl, $res):HttpRes {
-			return Plugin::withTelemetry($brokenData, $okPool, function() use($plugin, $ctrl, $res):HttpRes {
+		$actual = $this->_withNullSinks(function() use($brokenData, $okPool, $plugin, $ctrl, $res):IRes {
+			return Plugin::withTelemetry($brokenData, $okPool, function() use($plugin, $ctrl, $res):IRes {
 				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
 			});
-		}); /** @var HttpRes $actual */
+		}); /** @var IRes $actual */
 		self::assertSame($res, $actual);
 		self::assertTrue($dataHit);
 	}
@@ -365,17 +382,20 @@ final class FrontControllerInterface extends _P {
 		$okData = new class {
 			function getLogData($req, array $d, $schema, $r):array {return ['httpResponseCode' => 400];}
 		};
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
 		$brokenPool = new class($poolHit) {
-			function __construct(bool &$h) {$this->_h = &$h;}
-			function execute(array $d):void {$this->_h = true; throw new RE('LoggerPool down');}
-			private $_h;
+			function __construct(bool &$h) {$this->h = &$h;}
+			function execute(array $d):void {$this->h = true; throw new RE('LoggerPool down');}
+			/** @var bool */
+			public $h;
 		};
 		$plugin = new Plugin($res, $this->_makeState(State::MODE_PRODUCTION), $logger); /** @var Plugin $plugin */
-		$actual = $this->_withNullSinks(function() use($okData, $brokenPool, $plugin, $ctrl, $res):HttpRes {
-			return Plugin::withTelemetry($okData, $brokenPool, function() use($plugin, $ctrl, $res):HttpRes {
+		$actual = $this->_withNullSinks(function() use($okData, $brokenPool, $plugin, $ctrl, $res):IRes {
+			return Plugin::withTelemetry($okData, $brokenPool, function() use($plugin, $ctrl, $res):IRes {
 				return $plugin->aroundDispatch($ctrl, function() use($res):HttpRes {return $res;}, $this->_makePostReq('{broken'));
 			});
-		}); /** @var HttpRes $actual */
+		}); /** @var IRes $actual */
 		self::assertSame($res, $actual);
 		self::assertTrue($poolHit);
 	}
@@ -384,7 +404,7 @@ final class FrontControllerInterface extends _P {
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
@@ -428,12 +448,14 @@ final class FrontControllerInterface extends _P {
 		$logger->expects($expectLog ? self::once() : self::never())->method('error');
 		$plugin = new Plugin($res, $this->_makeState($mode), $logger); /** @var Plugin $plugin */
 		$called = false; /** @var bool $called */
-		$actual = $this->_withNullSinks(function() use($plugin, $ctrl, &$called, $res, $req):HttpRes {
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$actual = $this->_withNullSinks(function() use($plugin, $ctrl, &$called, $res, $req):IRes {
 			return $plugin->aroundDispatch($ctrl, function() use(&$called, $res):HttpRes {
 				$called = true;
 				return $res;
 			}, $req);
-		}); /** @var HttpRes $actual */
+		}); /** @var IRes $actual */
 		self::assertFalse($called);
 		self::assertSame($res, $actual);
 	}
@@ -456,7 +478,9 @@ final class FrontControllerInterface extends _P {
 		$res->expects(self::once())->method('setHttpResponseCode')->with($code);
 		$res->expects(self::once())->method('setHeader')->with('Content-Type', 'application/json', true);
 		$res->expects(self::once())->method('setNoCacheHeaders');
-		$res->expects(self::once())->method('setBody')->with((string)json_encode(['errors' => [['message' => $msg]]]));
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$res->expects(self::once())->method('setBody')->with(df_json_encode(['errors' => [['message' => $msg]]], 0, false));
 		$res->expects(self::never())->method('clearHeaders');
 		return $res;
 	}
@@ -552,41 +576,11 @@ final class FrontControllerInterface extends _P {
 	 * @used-by self::t15()
 	 * @return mixed
 	 */
-	private function _withNullSinks(\Closure $fn) {
+	private function _withNullSinks(F $fn) {
 		$cache = self::createStub(ICache::class); /** @var ICache&Stub $cache */
 		$cache->method('load')->willReturn('10');
 		return GraphQLH::withInfoSink($cache, static function():void {}, function() use($fn) {
 			return Plugin::withTelemetry(null, null, $fn);
 		});
 	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 5) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (df_starts_with($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
-	 */
-	private static $_loaded = false;
 }

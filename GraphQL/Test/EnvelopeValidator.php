@@ -181,7 +181,7 @@ final class EnvelopeValidator extends _P {
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
 	protected function setUp():void {}
@@ -235,34 +235,4 @@ final class EnvelopeValidator extends _P {
 		$req->method('getHeader')->willReturn($ct);
 		return $req;
 	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
-	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (df_starts_with($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
-
-	/**
-	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
-	 * https://github.com/mage2pro/core/issues/512
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
-	 */
-	private static $_loaded = false;
 }

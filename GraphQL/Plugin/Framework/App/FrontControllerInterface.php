@@ -1,6 +1,7 @@
 <?php
 # 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\GraphQL\Plugin\Framework\App;
+use Closure as F;
 use Df\GraphQL\EnvelopeValidator;
 use Df\GraphQL\Log\Handler as GraphQLH;
 use Magento\Framework\App\FrontControllerInterface as Sb;
@@ -15,7 +16,6 @@ use Psr\Log\LoggerInterface as IL;
 /**
  * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
  * https://github.com/mage2pro/core/issues/512
- * @used-by GraphQL/etc/graphql/di.xml
  */
 final class FrontControllerInterface {
 	/**
@@ -31,7 +31,6 @@ final class FrontControllerInterface {
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t13()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t14()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t15()
-	 * @used-by GraphQL/etc/graphql/di.xml
 	 */
 	function __construct(HttpRes $res, State $state, IL $logger, ?EnvelopeValidator $validator = null) {
 		$this->_res = $res;
@@ -43,7 +42,9 @@ final class FrontControllerInterface {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
-	 * @see \Magento\Framework\App\FrontControllerInterface::dispatch()
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
+	 * @see Sb::dispatch()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_assertPass()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_assertReject()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t08()
@@ -54,11 +55,15 @@ final class FrontControllerInterface {
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t13()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t14()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t15()
-	 * @used-by GraphQL/etc/graphql/di.xml
 	 */
-	function aroundDispatch(Sb $sb, \Closure $f, IReq $req):IRes {
-		$err = $req instanceof HttpReq ? $this->_validator->validate($req) : []; /** @var array(int|string) $err */
-		return !$err ? $f($req) : $this->reject($req, (string)$err[1], (int)$err[0]);
+	function aroundDispatch(Sb $sb, F $f, IReq $req):IRes {
+		if (!($req instanceof HttpReq && ($err = $this->_validator->validate($req)))) {
+			$r = $f($req); /** @var IRes $r */
+		}
+		else {
+			$r = $this->reject($req, (string)$err[1], (int)$err[0]);
+		}
+		return $r;
 	}
 
 	/**
@@ -77,7 +82,9 @@ final class FrontControllerInterface {
 				$r[] = substr($v, 0, 4096);
 			}
 			elseif (is_array($v)) {
-				$r[] = substr((string)json_encode($v), 0, 4096);
+				# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+				# https://github.com/mage2pro/core/issues/519
+				$r[] = substr(df_json_encode($v, 0, false), 0, 4096);
 			}
 		}
 		return $r;
@@ -94,8 +101,10 @@ final class FrontControllerInterface {
 	 * @used-by self::reject()
 	 */
 	private function notifyTelemetry(HttpReq $req):void {df_try(function() use($req):void {
-		if (null !== self::$_telemetry) {
-			[$logData, $pool] = self::$_telemetry;
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		if (null !== self::$TELEMETRY) {
+			[$logData, $pool] = self::$TELEMETRY;
 		}
 		elseif (class_exists(LogData::class) && class_exists(LoggerPool::class)) {
 			$logData = df_o(LogData::class);
@@ -129,7 +138,9 @@ final class FrontControllerInterface {
 		$this->_res->setHttpResponseCode($code);
 		$this->_res->setHeader('Content-Type', 'application/json', true);
 		$this->_res->setNoCacheHeaders();
-		$this->_res->setBody((string)json_encode(['errors' => [['message' => $err]]]));
+		# 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+		# https://github.com/mage2pro/core/issues/519
+		$this->_res->setBody(df_json_encode(['errors' => [['message' => $err]]], 0, false));
 		$this->notifyTelemetry($req);
 		return $this->_res;
 	}
@@ -137,6 +148,8 @@ final class FrontControllerInterface {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::_withNullSinks()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t10()
 	 * @used-by \Df\GraphQL\Test\Plugin\Framework\App\FrontControllerInterface::t13()
@@ -146,11 +159,11 @@ final class FrontControllerInterface {
 	 * @param object|null $pool
 	 * @return mixed
 	 */
-	static function withTelemetry($logData, $pool, \Closure $fn) {
-		$prev = self::$_telemetry; /** @var array|null $prev */
-		self::$_telemetry = [$logData, $pool];
+	static function withTelemetry($logData, $pool, F $fn) {
+		$prev = self::$TELEMETRY; /** @var array|null $prev */
+		self::$TELEMETRY = [$logData, $pool];
 		try {return $fn();}
-		finally {self::$_telemetry = $prev;}
+		finally {self::$TELEMETRY = $prev;}
 	}
 
 	/**
@@ -192,9 +205,11 @@ final class FrontControllerInterface {
 	/**
 	 * 2026-12-30 "Move GraphQL components into mirrored Df_GraphQL module":
 	 * https://github.com/mage2pro/core/issues/512
+	 * 2026-12-31 "Refactor Df_GraphQL classes and tests to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/519
 	 * @used-by self::notifyTelemetry()
 	 * @used-by self::withTelemetry()
 	 * @var array|null
 	 */
-	private static $_telemetry;
+	private static $TELEMETRY;
 }
