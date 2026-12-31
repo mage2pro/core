@@ -1,14 +1,18 @@
 <?php
 # 2026-12-30 Dmitrii Fediuk https://github.com/dmitrii-fediuk
 namespace Df\Catalog\Test\Plugin\Model\ResourceModel\Product;
+use Closure as Cl;
 use Df\Catalog\Plugin\Model\ResourceModel\Product\Image as Plugin;
 use Df\Core\TestCase as _P;
 use Magento\Catalog\Api\Data\ProductInterface as IProduct;
+use Magento\Catalog\Model\ResourceModel\Product\Image as Sb;
+use Magento\Framework\App\ObjectManager as OM;
 use Magento\Framework\App\ResourceConnection as RC;
 use Magento\Framework\DB\Adapter\AdapterInterface as IAdapter;
 use Magento\Framework\DB\Select;
-use Magento\Framework\EntityManager\EntityMetadataInterface as IMetadata;
+use Magento\Framework\EntityManager\EntityMetadata;
 use Magento\Framework\EntityManager\MetadataPool as MP;
+use Magento\Framework\ObjectManagerInterface as IOM;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -16,6 +20,9 @@ use PHPUnit\Framework\MockObject\Stub;
  * 2026-12-30
  * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
  * https://github.com/mage2pro/core/issues/511
+ * 2026-12-31
+ * "Refactor Catalog Image plugin and test to mage2pro conventions":
+ * https://github.com/mage2pro/core/issues/517
  */
 final class Image extends _P {
 	/**
@@ -26,13 +33,11 @@ final class Image extends _P {
 	 */
 	#[Test]
 	function t01():void {
-		/** @var RC&MockObject $rc */
-		$rc = $this->createMock(RC::class);
+		$rc = $this->createMock(RC::class); /** @var RC&MockObject $rc */
 		$rc->expects(self::never())->method('getConnection');
-		/** @var MP&Stub $mp */
-		$mp = self::createStub(MP::class);
-		$p = new Plugin($rc, $mp); /** @var Plugin $p */
-		self::assertSame([1], $p->afterGetRelatedWebsiteIds(new \stdClass, [1], '/f/u/full_height_frameless.png'));
+		$this->_bindOm($rc, self::createStub(MP::class));
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		self::assertSame([1], (new Plugin)->afterGetRelatedWebsiteIds($sb, [1], '/f/u/full_height_frameless.png'));
 	}
 
 	/**
@@ -46,11 +51,12 @@ final class Image extends _P {
 		$wheres = []; /** @var array<int, array{0: string, 1: mixed}> $wheres */
 		$joins = []; /** @var string[] $joins */
 		$p = $this->_pluginWithRows(['2', '1', '1'], $wheres, $joins); /** @var Plugin $p */
-		$r = $p->afterGetRelatedWebsiteIds(new \stdClass, [], '/f/u/full_height_frameless.png'); /** @var int[] $r */
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		$r = $p->afterGetRelatedWebsiteIds($sb, [], '/f/u/full_height_frameless.png'); /** @var int[] $r */
 		self::assertSame([1, 2], $r);
 		self::assertSame([
-			['images.disabled = 0', null]
-			,['images.value = ?', '/f/u/full_height_frameless.png']
+			['0 = images.disabled', null]
+			,['? = images.value', '/f/u/full_height_frameless.png']
 		], $wheres);
 	}
 
@@ -65,7 +71,8 @@ final class Image extends _P {
 		$wheres = []; /** @var array<int, array{0: string, 1: mixed}> $wheres */
 		$joins = []; /** @var string[] $joins */
 		$p = $this->_pluginWithRows([], $wheres, $joins); /** @var Plugin $p */
-		self::assertSame([], $p->afterGetRelatedWebsiteIds(new \stdClass, [], '/d/e/deleted.png'));
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		self::assertSame([], $p->afterGetRelatedWebsiteIds($sb, [], '/d/e/deleted.png'));
 	}
 
 	/**
@@ -76,13 +83,11 @@ final class Image extends _P {
 	 */
 	#[Test]
 	function t04():void {
-		/** @var RC&MockObject $rc */
-		$rc = $this->createMock(RC::class);
+		$rc = $this->createMock(RC::class); /** @var RC&MockObject $rc */
 		$rc->expects(self::never())->method('getConnection');
-		/** @var MP&Stub $mp */
-		$mp = self::createStub(MP::class);
-		$p = new Plugin($rc, $mp); /** @var Plugin $p */
-		self::assertSame([], $p->afterGetRelatedWebsiteIds(new \stdClass, [], ''));
+		$this->_bindOm($rc, self::createStub(MP::class));
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		self::assertSame([], (new Plugin)->afterGetRelatedWebsiteIds($sb, [], ''));
 	}
 
 	/**
@@ -96,28 +101,10 @@ final class Image extends _P {
 		$wheres = []; /** @var array<int, array{0: string, 1: mixed}> $wheres */
 		$joins = []; /** @var string[] $joins */
 		$p = $this->_pluginWithRows(['3'], $wheres, $joins, 'row_id'); /** @var Plugin $p */
-		self::assertSame([3], $p->afterGetRelatedWebsiteIds(new \stdClass, [], '/e/e/img.png'));
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		self::assertSame([3], $p->afterGetRelatedWebsiteIds($sb, [], '/e/e/img.png'));
 		self::assertContains('image_value.row_id = products.row_id', $joins);
 		self::assertContains('products.entity_id = websites.product_id', $joins);
-	}
-
-	/**
-	 * 2026-12-30
-	 * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
-	 * https://github.com/mage2pro/core/issues/511
-	 * @test
-	 */
-	#[Test]
-	function t06():void {
-		$rc = new \ReflectionClass(Plugin::class); /** @var \ReflectionClass $rc */
-		$ctor = $rc->getConstructor(); /** @var \ReflectionMethod|null $ctor */
-		self::assertNotNull($ctor);
-		self::assertSame(0, $ctor->getNumberOfRequiredParameters());
-		foreach ($ctor->getParameters() as $param) {/** @var \ReflectionParameter $param */
-			self::assertNull($param->getType());
-		}
-		$m = $rc->getMethod('afterGetRelatedWebsiteIds'); /** @var \ReflectionMethod $m */
-		self::assertNull($m->getParameters()[0]->getType());
 	}
 
 	/**
@@ -131,18 +118,57 @@ final class Image extends _P {
 		$wheres = []; /** @var array<int, array{0: string, 1: mixed}> $wheres */
 		$joins = []; /** @var string[] $joins */
 		$p = $this->_pluginWithRows(['10', '', null, '2', '1', '1'], $wheres, $joins); /** @var Plugin $p */
-		self::assertSame([1, 2, 10], $p->afterGetRelatedWebsiteIds(new \stdClass, [], '/f/u/img.png'));
+		$sb = self::createStub(Sb::class); /** @var Sb&Stub $sb */
+		self::assertSame([1, 2, 10], $p->afterGetRelatedWebsiteIds($sb, [], '/f/u/img.png'));
 	}
 
 	/**
 	 * 2026-12-30
 	 * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
 	 * https://github.com/mage2pro/core/issues/511
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
 	 * @override
-	 * @see \Df\Core\TestCase::setUp()
+	 * @see _P::setUp()
 	 * @used-by \PHPUnit\Framework\TestCase::runBare()
 	 */
-	protected function setUp():void {}
+	protected function setUp():void {
+		$this->_prevOm = self::readOm();
+		df_ram()->reset();
+	}
+
+	/**
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
+	 * @override
+	 * @see \PHPUnit\Framework\TestCase::tearDown()
+	 * @used-by \PHPUnit\Framework\TestCase::runBare()
+	 */
+	protected function tearDown():void {
+		df_ram()->reset();
+		if (null !== $this->_prevOm) {
+			OM::setInstance($this->_prevOm);
+		}
+		else {
+			self::clearOm();
+		}
+	}
+
+	/**
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
+	 * @used-by self::_pluginWithRows()
+	 * @used-by self::t01()
+	 * @used-by self::t04()
+	 */
+	private function _bindOm(RC $rc, MP $mp):void {
+		$om = self::createStub(IOM::class); /** @var IOM&Stub $om */
+		$om->method('get')->willReturnMap([[MP::class, $mp], [RC::class, $rc]]);
+		OM::setInstance($om);
+	}
 
 	/**
 	 * 2026-12-30
@@ -154,8 +180,7 @@ final class Image extends _P {
 	 * @return Select&Stub
 	 */
 	private function _makeSelect(array &$wheres, array &$joins):Select {
-		/** @var Select&Stub $select */
-		$select = self::createStub(Select::class);
+		$select = self::createStub(Select::class); /** @var Select&Stub $select */
 		$select->method('distinct')->willReturnSelf();
 		$select->method('from')->willReturnSelf();
 		$select->method('joinInner')->willReturnCallback(
@@ -187,53 +212,45 @@ final class Image extends _P {
 	 */
 	private function _pluginWithRows(array $rows, array &$wheres, array &$joins, string $link = 'entity_id'):Plugin {
 		$select = $this->_makeSelect($wheres, $joins); /** @var Select&Stub $select */
-		/** @var IAdapter&Stub $conn */
-		$conn = self::createStub(IAdapter::class);
+		$conn = self::createStub(IAdapter::class); /** @var IAdapter&Stub $conn */
 		$conn->method('select')->willReturn($select);
 		$conn->method('fetchCol')->with($select)->willReturn($rows);
-		/** @var RC&Stub $rc */
-		$rc = self::createStub(RC::class);
+		$rc = self::createStub(RC::class); /** @var RC&Stub $rc */
 		$rc->method('getConnection')->willReturn($conn);
 		$rc->method('getTableName')->willReturnCallback(function(string $t):string {return $t;});
-		/** @var IMetadata&Stub $meta */
-		$meta = self::createStub(IMetadata::class);
+		$meta = self::createStub(EntityMetadata::class); /** @var EntityMetadata&Stub $meta */
 		$meta->method('getLinkField')->willReturn($link);
 		$meta->method('getIdentifierField')->willReturn('entity_id');
-		/** @var MP&Stub $mp */
-		$mp = self::createStub(MP::class);
+		$mp = self::createStub(MP::class); /** @var MP&Stub $mp */
 		$mp->method('getMetadata')->with(IProduct::class)->willReturn($meta);
-		return new Plugin($rc, $mp);
+		$this->_bindOm($rc, $mp);
+		return new Plugin;
 	}
 
 	/**
-	 * 2026-12-30
-	 * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
-	 * https://github.com/mage2pro/core/issues/511
-	 * @override
-	 * @see \PHPUnit\Framework\TestCase::setUpBeforeClass()
-	 * @used-by \PHPUnit\Framework\TestSuite::run()
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
+	 * @used-by self::tearDown()
 	 */
-	static function setUpBeforeClass():void {
-		if (!self::$_loaded) {
-			self::$_loaded = true;
-			$base = dirname(__DIR__, 6) . DIRECTORY_SEPARATOR; /** @var string $base */
-			spl_autoload_register(function(string $c) use($base):void {
-				if (0 === strpos($c, 'Df\\')) {
-					$f = $base . str_replace('\\', DIRECTORY_SEPARATOR, substr($c, 3)) . '.php'; /** @var string $f */
-					if (is_file($f)) {
-						require_once $f;
-					}
-				}
-			}, true, true);
-		}
-	}
+	private static function clearOm():void {Cl::bind(function($v):void {$p = '_instance'; OM::$$p = $v;}, null, OM::class)(null);}
 
 	/**
-	 * 2026-12-30
-	 * "Preserve website IDs for hidden product gallery images on Magento 2.4.9":
-	 * https://github.com/mage2pro/core/issues/511
-	 * @used-by self::setUpBeforeClass()
-	 * @var bool
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
+	 * @used-by self::setUp()
+	 * @return IOM|null
 	 */
-	private static $_loaded = false;
+	private static function readOm() {return Cl::bind(function() {$p = '_instance'; return OM::$$p;}, null, OM::class)();}
+
+	/**
+	 * 2026-12-31
+	 * "Refactor Catalog Image plugin and test to mage2pro conventions":
+	 * https://github.com/mage2pro/core/issues/517
+	 * @used-by self::setUp()
+	 * @used-by self::tearDown()
+	 * @var IOM|null
+	 */
+	private $_prevOm;
 }
