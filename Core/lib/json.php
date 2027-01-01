@@ -81,7 +81,7 @@ function df_check_json_complex($v):bool {return is_string($v) && df_starts_with(
  * @return array|mixed|bool|null
  * @throws DFE
  */
-function df_json_decode($s, bool $throw = true, bool $assoc = true) {
+function df_json_decode($s, bool $throw = true, bool $assoc = true) {/** @var mixed|bool|null $r */
 	# 2015-12-19 У PHP 7.0.1 декодировании пустой строки почему-то приводит к сбою: «Decoding failed: Syntax error».
 	# 2022-10-14
 	# «an empty string is no longer considered valid JSON»:
@@ -123,7 +123,7 @@ function df_json_decode($s, bool $throw = true, bool $assoc = true) {
  * @used-by df_dump_ds()
  * @return mixed
  */
-function df_json_dont_sort(F $f) {
+function df_json_dont_sort(F $f) {/** @var mixed $r */
 	$prev = J::bSort(); /** @var bool $prev */
 	J::bSort(false);
 	try {$r = $f();}
