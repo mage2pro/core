@@ -73,9 +73,6 @@ final class Client {
 	function captureException(Th $t, array $data):void {
 		$tOriginal = $t; /** @var Th $tOriginal */
 		do {
-			# 2026-12-31
-			# "Fix non-Yoda comparisons and @var placement in Sentry Client":
-			# https://github.com/mage2pro/core/issues/524
 			$dataI = [
 				'type' => $t instanceof DFE ? $t->sentryType() : get_class($t)
 				,'value' => $this->serializer->serialize(df_xtsd($t))
