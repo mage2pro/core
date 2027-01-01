@@ -101,9 +101,6 @@ final class G {
 				; /** @var self $childNode */
 				$childData = $v; /** @var array|null $childData */
 				# Данный программный код позволяет импортировать атрибуты тэгов
-				# 2026-12-31
-				# "Fix PHPDoc annotations and nested addChildX argument in Xml G":
-				# https://github.com/mage2pro/core/issues/525
 				$attributes = dfa($v, self::ATTR); /** @var array(string => string)|null $attributes */
 				if (!is_null($attributes)) {
 					$childNode->addAttributes(df_assert_array($attributes));
