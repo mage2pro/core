@@ -79,9 +79,9 @@ final class G {
 				 *			</Txn>
 				 *		</TxnList>
 				 *	</Payment>
-				 * 2026-12-31
-				 * "Fix PHPDoc annotations and nested addChildX argument in Xml G":
-				 * https://github.com/mage2pro/core/issues/525
+				 * 2027-01-01
+				 * "`Df\Xml\G::importArray()`: `$this->addChildX($v)` → `$this->addChildX($v->_x)`":
+				 * https://github.com/mage2pro/core/issues/527
 				 */
 				$this->addChildX($v->_x);
 			}
