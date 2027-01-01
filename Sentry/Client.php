@@ -111,10 +111,8 @@ final class Client {
 		foreach ($_SERVER as $key => $value) {
 			if (0 === strpos($key, 'HTTP_')) {
 				$headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))))] = $value;
-			# 2026-12-31
-			# "Fix non-Yoda comparisons and @var placement in Sentry Client":
-			# https://github.com/mage2pro/core/issues/524
-			} elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH']) && '' !== $value) {
+			}
+			elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH']) && '' !== $value) {
 				$headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', $key))))] = $value;
 			}
 		}
