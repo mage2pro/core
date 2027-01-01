@@ -318,17 +318,14 @@ final class Client {
 			,CURLOPT_USERAGENT => $this->getUserAgent()
 			,CURLOPT_VERBOSE => false
 		];
-		# 2026-12-31
-		# "Fix non-Yoda comparisons and @var placement in Sentry Client":
-		# https://github.com/mage2pro/core/issues/524
 		if (!defined('CURLOPT_TIMEOUT_MS')) {
 			# fall back to the lower-precision timeout.
-			$t = 2; /** @var int $t */
+			$t = 2; /** @const int $t */
 			$r += [CURLOPT_CONNECTTIMEOUT => $t, CURLOPT_TIMEOUT => $t];
 		}
 		else {
 			# MS is available in curl >= 7.16.2
-			$t = 2000; /** @var int $t */
+			$t = 2000; /** @const int $t */
 			# some versions of PHP 5.3 don't have this defined correctly
 			if (!defined('CURLOPT_CONNECTTIMEOUT_MS')) {
 				//see http://stackoverflow.com/questions/9062798/php-curl-timeout-is-not-working/9063006#9063006
